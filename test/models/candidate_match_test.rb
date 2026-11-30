@@ -11,10 +11,16 @@ class CandidateMatchTest < ActiveSupport::TestCase
     shown_evidence = [ "Matching title" ]
     match = @station.candidate_matches.create!(research_activity: @activity, output: @output, score: 2, evidence: shown_evidence)
     assert_equal "pending", match.review_status
+    assert_nil match.reviewed_at
 
     match.update!(score: 3, evidence: { "terms" => [ "oak" ] })
-    match.record_review!(status: "rejected", score: 2, evidence: shown_evidence, note: "Different site")
-    CandidateMatch.find(match.id).update!(score: 4, evidence: { "terms" => [ "regeneration" ] })
+    reviewed_at = 1.minute.from_now.change(usec: 0)
+    travel_to reviewed_at do
+      match.record_review!(status: "rejected", score: 2, evidence: shown_evidence, note: "Different site")
+    end
+    travel_to reviewed_at + 1.hour do
+      CandidateMatch.find(match.id).update!(score: 4, evidence: { "terms" => [ "regeneration" ] })
+    end
 
     assert_equal [ @output ], @activity.outputs
     assert_equal [ @activity ], @output.research_activities
@@ -22,6 +28,8 @@ class CandidateMatchTest < ActiveSupport::TestCase
     assert_equal "Different site", match.review_note
     assert_equal 2, match.reviewed_score
     assert_equal shown_evidence, match.reviewed_evidence
+    assert_equal reviewed_at, match.reviewed_at
+    assert_operator match.updated_at, :>, match.reviewed_at
     assert_equal 4, match.score
     assert_equal({ "terms" => [ "regeneration" ] }, match.evidence)
   end

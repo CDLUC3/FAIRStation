@@ -12,7 +12,7 @@ class CandidateMatch < ApplicationRecord
   validate :validate_review_snapshot
 
   def record_review!(status:, score:, evidence:, note: nil)
-    update!(review_status: status, review_note: note, reviewed_score: score, reviewed_evidence: evidence)
+    update!(review_status: status, review_note: note, reviewed_score: score, reviewed_evidence: evidence, reviewed_at: Time.current)
   end
 
   private

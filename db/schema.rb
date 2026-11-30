@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_162921) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_163206) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -49,6 +49,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_162921) do
     t.json "reviewed_evidence"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "reviewed_at"
     t.index ["output_id"], name: "index_candidate_matches_on_output_id"
     t.index ["research_activity_id"], name: "index_candidate_matches_on_research_activity_id"
     t.index ["station_id", "output_id"], name: "index_candidate_matches_on_station_id_and_output_id", unique: true
