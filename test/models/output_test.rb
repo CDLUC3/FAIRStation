@@ -1,14 +1,14 @@
 require "test_helper"
 
 class OutputTest < ActiveSupport::TestCase
-  test "a paper without a DOI can be identified by its provider" do
-    output = Output.create!(kind: "paper")
+  test "an article without a DOI can be identified by its provider" do
+    output = Output.create!(kind: "article")
     identifier = output.source_identifiers.create!(source_system: "catalog", source_instance: "public", external_id: "42")
     assert_equal output, identifier.reload.record
   end
 
   test "normalizes DOIs and rejects duplicate works with the same DOI" do
-    output = Output.create!(kind: "paper", doi: " HTTPS://DOI.ORG/10.1234/OAK ")
+    output = Output.create!(kind: "article", doi: " HTTPS://DOI.ORG/10.1234/OAK ")
     assert_equal "10.1234/oak", output.doi
 
     duplicate = Output.new(kind: "dataset", doi: "10.1234/oak")
@@ -20,13 +20,22 @@ class OutputTest < ActiveSupport::TestCase
   end
 
   test "allows multiple outputs without DOIs" do
-    Output.create!(kind: "paper")
+    Output.create!(kind: "article")
     output = Output.create!(kind: "dataset", doi: " ")
 
     assert_nil output.doi
   end
 
-  test "rejects an unknown kind" do
+  test "accepts and normalizes DMP Tool work types" do
+    %w[DISSERTATION REPORT BOOK_CHAPTER SOFTWARE PHYSICAL_OBJECT OTHER].each do |kind|
+      assert_equal kind.downcase, Output.create!(kind: kind).reload.kind
+    end
+  end
+
+  test "both model saves and bulk writes reject an unknown kind" do
     assert_not Output.new(kind: "station").valid?
+    assert_raises ActiveRecord::StatementInvalid do
+      Output.insert_all!([ { kind: "station" } ])
+    end
   end
 end
