@@ -1,0 +1,12 @@
+[
+  {
+    "key": "ARTICLE01",
+    "meta": { "parsedDate": "2022-05-09" },
+    "data": { "itemType": "journalArticle", "title": "Oak habitat", "DOI": "https://doi.org/10.1234/OAK", "url": "https://example.org/oak", "date": "May 9, 2022" }
+  },
+  { "key": "PREPRINT", "data": { "itemType": "preprint", "date": "2022-05", "title": "Oak growth" } },
+  { "key": "THESIS01", "data": { "itemType": "thesis", "date": "2020", "title": "Grasslands" } },
+  { "key": "REPORT01", "data": { "itemType": "report", "date": "", "title": "Annual survey" } },
+  { "key": "BOOK0001", "data": { "itemType": "book", "date": "2024-02-29", "title": "Birds" } },
+  { "key": "MAP00001", "data": { "itemType": "map", "title": "Reserve boundaries" } }
+]
