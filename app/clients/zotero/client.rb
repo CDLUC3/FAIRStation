@@ -1,0 +1,60 @@
+require "faraday"
+require "json"
+
+module Zotero
+  class Client
+    BASE_URL = "https://api.zotero.org"
+    PAGE_SIZE = 100
+    Snapshot = Data.define(:collections, :metadata)
+    class Error < StandardError; end
+
+    def initialize(adapter: Faraday.default_adapter)
+      @connection = Faraday.new(url: BASE_URL, headers: { "Accept" => "application/json", "Zotero-API-Version" => "3" },
+        request: { open_timeout: 10, read_timeout: 60 }) do |connection|
+        connection.adapter(*adapter)
+      end
+    end
+
+    def top_items(group_id:)
+      path = "/groups/#{Integer(group_id)}/items/top"
+      pages = []
+      total, version = collect_pages(path, pages)
+      keys = pages.flatten(1).map { |item| item["key"] if item.is_a?(Hash) }
+      raise Error, "Missing or repeated Zotero key" if keys.any?(&:blank?) || keys.uniq.size != total
+
+      Snapshot.new({ pages: pages }, { url: BASE_URL + path, group: group_id.to_s, total: total, version: version, retrieved_at: Time.current })
+    end
+
+    private
+
+    def collect_pages(path, pages)
+      first = fetch_page(path, 0)
+      total = Integer(first.headers.fetch("Total-Results"), 10)
+      version = first.headers.fetch("Last-Modified-Version")
+      pages << checked_page(first, total, version, 0)
+      PAGE_SIZE.step(total - 1, PAGE_SIZE) { |offset| pages << checked_page(fetch_page(path, offset), total, version, offset) }
+      [ total, version ]
+    rescue KeyError, ArgumentError
+      raise Error, "Invalid Zotero pagination headers"
+    end
+
+    def fetch_page(path, offset)
+      response = @connection.get(path, limit: PAGE_SIZE, format: "json", include: "data", start: offset)
+      raise Error, "Zotero HTTP #{response.status} for #{path} at offset #{offset}" unless response.success?
+      response
+    rescue Faraday::Error => error
+      raise Error, "Zotero request failed for #{path} at offset #{offset} (#{error.class})"
+    end
+
+    def checked_page(response, total, version, offset)
+      page = JSON.parse(response.body)
+      unless response.headers["Total-Results"] == total.to_s && response.headers["Last-Modified-Version"] == version &&
+          page.is_a?(Array) && page.size == [ PAGE_SIZE, total - offset ].min
+        raise Error, "Zotero page at offset #{offset} is incomplete or the library changed during retrieval"
+      end
+      page
+    rescue JSON::ParserError
+      raise Error, "Invalid Zotero JSON at offset #{offset}"
+    end
+  end
+end
