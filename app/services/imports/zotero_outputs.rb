@@ -7,9 +7,9 @@ module Imports
       @group_id = group_id
     end
 
-    def import(item)
+    def import(item, retrieved_at:)
       identity = identity_for(item.fetch("key"))
-      fields = attributes(item)
+      fields = attributes(item, retrieved_at: retrieved_at)
       output = identity.record || shared_output(fields, identity) || Output.new
       refresh(output, fields, identity)
       identity.update!(record: output) if identity.new_record?
@@ -49,10 +49,11 @@ module Imports
       raise Error, "Zotero item #{@group_id}/#{identity.external_id} requires identity review" unless agrees
     end
 
-    def attributes(item)
+    def attributes(item, retrieved_at:)
       data = item.fetch("data")
       { kind: KINDS.fetch(data.fetch("itemType"), "other"), title: data["title"], doi: data["DOI"],
-        url: data["url"].presence, published_on: full_date(item.dig("meta", "parsedDate") || data["date"]) }
+        url: data["url"].presence, published_on: full_date(item.dig("meta", "parsedDate") || data["date"]),
+        retrieved_at: retrieved_at }
     end
 
     def full_date(value)

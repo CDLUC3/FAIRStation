@@ -12,16 +12,46 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
 
   test "seeds each item once and archives its complete source page" do
     counts = [ "Output.count", "SourceIdentifier.count", "CandidateMatch.count" ]
-    assert_difference(counts, @items.size) do
-      result = seed
-      assert_equal @items.size, result[:processed]
-      assert_equal [ @items ], JSON.parse(File.read(result[:archive])).fetch("pages")
+    retrieved_at = Time.utc(2026, 11, 30, 10)
+    travel_to retrieved_at do
+      assert_difference(counts, @items.size) do
+        result = seed
+        assert_equal @items.size, result[:processed]
+        assert_equal [ @items ], JSON.parse(File.read(result[:archive])).fetch("pages")
+      end
     end
+    assert_equal [ retrieved_at ], outputs.values.map(&:retrieved_at).uniq
+
     original = outputs.transform_values(&:id)
     @items.first.fetch("data")["title"] = "Revised habitat survey"
-    assert_no_difference(counts) { seed }
+    refreshed_at = retrieved_at + 1.hour
+    travel_to(refreshed_at) { assert_no_difference(counts) { seed } }
     assert_equal original, outputs.transform_values(&:id)
     assert_equal "Revised habitat survey", outputs.fetch("ARTICLE01").title
+    assert_equal [ refreshed_at ], outputs.values.map(&:retrieved_at).uniq
+  end
+
+  test "trusted reimports preserve human decisions and their project associations" do
+    @items = @items.first(2)
+    seed
+    activity = ResearchActivity.create!(stations: [ @station ])
+    reviewed_at = Time.utc(2026, 11, 30, 11)
+    reviewed_evidence = [ "Checked station records" ]
+    matches = @station.candidate_matches.order(:id).to_a
+
+    matches.zip(%w[rejected confirmed]).each do |match, status|
+      match.update!(research_activity: activity)
+      travel_to reviewed_at do
+        match.record_review!(status: status, score: 0.5, evidence: reviewed_evidence, note: "Reviewed by station staff")
+      end
+    end
+
+    travel_to(reviewed_at + 1.hour) { seed }
+    matches.zip(%w[rejected confirmed]).each do |match, status|
+      match.reload
+      assert_equal [ status, activity, 0.5, reviewed_evidence, "Reviewed by station staff", reviewed_at ],
+        [ match.review_status, match.research_activity, match.reviewed_score, match.reviewed_evidence, match.review_note, match.reviewed_at ]
+    end
   end
 
   test "maps bibliography and records the confirmed station evidence for every output" do
