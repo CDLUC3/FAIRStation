@@ -2,10 +2,11 @@ module Matching
   class StationEvidence
     Evidence = Data.define(:signal, :field, :term, :excerpt, :weight)
 
-    def initialize(name:, context:, exclusions:)
+    def initialize(name:, context:, exclusions:, matcher: LiteralPhraseMatcher.new)
       @name = name
       @context = context
       @exclusions = exclusions
+      @matcher = matcher
     end
 
     def for_work(title:, abstract:)
@@ -23,7 +24,7 @@ module Matching
     def find_evidence(fields, terms, signal:, weight:)
       fields.each do |field, value|
         terms.each do |term|
-          match = value.match(/(?<![[:alnum:]])#{Regexp.escape(term)}(?![[:alnum:]])/i)
+          match = @matcher.match(value, term)
           return Evidence.new(signal:, field:, term:, excerpt: excerpt(value, match), weight:) if match
         end
       end
