@@ -48,13 +48,19 @@ module Zotero
 
     def checked_page(response, total, version, offset)
       page = JSON.parse(response.body)
-      unless response.headers["Total-Results"] == total.to_s && response.headers["Last-Modified-Version"] == version &&
-          page.is_a?(Array) && page.size == [ PAGE_SIZE, total - offset ].min
+      unless consistent_page?(response.headers, page, total, version, offset)
         raise Error, "Zotero page at offset #{offset} is incomplete or the library changed during retrieval"
       end
       page
     rescue JSON::ParserError
       raise Error, "Invalid Zotero JSON at offset #{offset}"
+    end
+
+    def consistent_page?(headers, page, total, version, offset)
+      expected_size = [ PAGE_SIZE, total - offset ].min
+      headers["Total-Results"] == total.to_s &&
+        headers["Last-Modified-Version"] == version &&
+        page.is_a?(Array) && page.size == expected_size
     end
   end
 end
