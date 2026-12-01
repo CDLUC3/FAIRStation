@@ -102,6 +102,18 @@ data and imports common research inputs. See the [runbook](docs/rams_sync.md)
 for credentials, local source archiving, and unresolved scope/identity decisions.
 This draft workflow is not yet approved for production use.
 
+## Preview output matches
+
+```sh
+bin/rails 'matching:preview[Quail Ridge,Napa|Berryessa|Quail Ridge Reserve|Quail Ridge Ecological Reserve|Quail Ridge Natural Reserve|QuRiNet,golf|Quail Ridge Press|Quail Ridge Books|medical investors]'
+```
+
+Supply the station name and optional pipe-separated context and exclusion terms.
+The preview ranks the first 100 OpenAlex title or abstract search hits using text
+it can show as evidence. It reports how many hits it examined and saves no records.
+It can make a small anonymous search or use the optional `openalex.api_key` in
+Rails encrypted credentials.
+
 ## Configuration and secrets
 
 - `config/database.yml` defines separate MySQL databases
