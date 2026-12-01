@@ -12,13 +12,37 @@ class Zotero::ClientTest < ActiveSupport::TestCase
       stub_page(index * 100) do |env|
         assert_equal "https://api.zotero.org", env.url.origin
         assert_nil env.request_headers["Zotero-API-Key"]
+        if index.zero?
+          assert_equal "1", env.request_headers["If-Modified-Since-Version"]
+        else
+          assert_nil env.request_headers["If-Modified-Since-Version"]
+        end
         [ 200, { "Total-Results" => "101", "Last-Modified-Version" => "2" }, page.to_json ]
       end
     end
-    snapshot = @client.top_items(group_id: "123")
+    snapshot = @client.top_items(group_id: "123", since_version: "1")
     assert_equal items.each_slice(100).to_a, snapshot.collections[:pages]
     assert_equal [ "123", 101, "2" ], snapshot.metadata.values_at(:group, :total, :version)
     @stubs.verify_stubbed_calls
+  end
+
+  test "an unchanged library returns nil after one conditional request" do
+    requests = 0
+    stub_page(0) do |env|
+      requests += 1
+      assert_equal "2", env.request_headers["If-Modified-Since-Version"]
+      [ 304, {}, "" ]
+    end
+    assert_nil @client.top_items(group_id: "123", since_version: 2)
+    assert_equal 1, requests
+  end
+
+  test "an unconditional request rejects an unexpected 304" do
+    stub_page(0) do |env|
+      assert_nil env.request_headers["If-Modified-Since-Version"]
+      [ 304, {}, "" ]
+    end
+    assert_raises(Zotero::Client::Error) { @client.top_items(group_id: "123") }
   end
 
   test "stops when the server rate limits the request" do

@@ -15,20 +15,27 @@ module Zotero
       end
     end
 
-    def top_items(group_id:)
+    # Returns nil when Zotero confirms the supplied library version is current.
+    def top_items(group_id:, since_version: nil)
       path = "/groups/#{Integer(group_id)}/items/top"
+      first = fetch_page(path, 0, since_version: since_version)
+      return if first.nil?
+
+      snapshot(group_id, path, first)
+    end
+
+    private
+
+    def snapshot(group_id, path, first)
       pages = []
-      total, version = collect_pages(path, pages)
+      total, version = collect_pages(path, pages, first)
       keys = pages.flatten(1).map { |item| item["key"] if item.is_a?(Hash) }
       raise Error, "Missing or repeated Zotero key" if keys.any?(&:blank?) || keys.uniq.size != total
 
       Snapshot.new({ pages: pages }, { url: BASE_URL + path, group: group_id.to_s, total: total, version: version, retrieved_at: Time.current })
     end
 
-    private
-
-    def collect_pages(path, pages)
-      first = fetch_page(path, 0)
+    def collect_pages(path, pages, first)
       total = Integer(first.headers.fetch("Total-Results"), 10)
       version = first.headers.fetch("Last-Modified-Version")
       pages << checked_page(first, total, version, 0)
@@ -38,8 +45,11 @@ module Zotero
       raise Error, "Invalid Zotero pagination headers"
     end
 
-    def fetch_page(path, offset)
-      response = @connection.get(path, limit: PAGE_SIZE, format: "json", include: "data", start: offset)
+    def fetch_page(path, offset, since_version: nil)
+      response = @connection.get(path, limit: PAGE_SIZE, format: "json", include: "data", start: offset) do |request|
+        request.headers["If-Modified-Since-Version"] = since_version.to_s unless since_version.nil?
+      end
+      return if !since_version.nil? && response.status == 304
       raise Error, "Zotero HTTP #{response.status} for #{path} at offset #{offset}" unless response.success?
       response
     rescue Faraday::Error => error
