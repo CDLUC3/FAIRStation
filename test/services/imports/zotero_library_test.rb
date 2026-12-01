@@ -105,6 +105,7 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
       stub.get("/groups/#{@config.fetch(:group_id)}/items/top") { [ 200, { "Total-Results" => @items.size.to_s, "Last-Modified-Version" => "1" }, @items.to_json ] }
     end
     client = Zotero::Client.new(adapter: [ :test, stubs ])
-    Imports::ZoteroLibrary.new(station: @station, **@config, client: client, archive: Imports::SourceArchive.new(directory: @directory)).call
+    source = Imports::ZoteroLibrarySource.new(station: @station, **@config)
+    Imports::ZoteroLibrary.new(source: source, client: client, archive: Imports::SourceArchive.new(directory: @directory)).call
   end
 end
