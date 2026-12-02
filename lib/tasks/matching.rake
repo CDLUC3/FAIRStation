@@ -20,4 +20,20 @@ namespace :matching do
   rescue OpenAlex::Client::Error, ArgumentError => error
     abort error.message
   end
+
+  desc "Save strong OpenAlex leads for one station"
+  task :save, [ :station_id, :context, :exclusions, :search_name ] => :environment do |_, args|
+    unless args[:station_id].to_s.match?(/\A[1-9][0-9]*\z/) && args[:context].to_s.split("|").any?(&:present?)
+      abort "Usage: bin/rails 'matching:save[station_id,context|context,exclusion|exclusion,optional reserve name]'"
+    end
+
+    station = Station.find(args[:station_id])
+    client = OpenAlex::Client.new(api_key: Rails.application.credentials.dig(:openalex, :api_key))
+    result = Matching::SaveStationLeads.new(station:, client:, search_name: args[:search_name].presence || station.name,
+      context: args[:context].split("|"), exclusions: args[:exclusions].to_s.split("|")).call
+    puts "OpenAlex save for #{station.name} (station #{station.id})"
+    puts "Examined #{result.examined} of #{result.total} hits. Created #{result.created}, refreshed #{result.refreshed}, skipped #{result.skipped}."
+  rescue ActiveRecord::RecordNotFound, OpenAlex::Client::Error, ArgumentError => error
+    abort error.message
+  end
 end
