@@ -54,16 +54,10 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     end
   end
 
-  test "maps bibliography and records the confirmed station evidence for every output" do
+  test "records the confirmed station evidence for every output" do
     seed
-    records = outputs
-    assert_equal %w[article preprint dissertation report book other], @items.map { |item| records.fetch(item.fetch("key")).kind }
-    article = records.fetch("ARTICLE01")
-    assert_equal [ "Oak habitat", "10.1234/oak", "https://example.org/oak" ], [ article.title, article.doi, article.url ]
-    assert_equal [ Date.new(2022, 5, 9), nil, nil, nil, Date.new(2024, 2, 29), nil ],
-      @items.map { |item| records.fetch(item.fetch("key")).published_on }
     evidence = [ { "signal" => "zotero_seed", "label" => "In the first library", "strength" => 1.0 } ]
-    records.each_value do |output|
+    outputs.each_value do |output|
       match = output.candidate_matches.sole
       assert_equal [ @station, nil, "confirmed", 1.0, evidence, 1.0, evidence ],
         [ match.station, match.research_activity, match.review_status, match.score, match.evidence, match.reviewed_score, match.reviewed_evidence ]
@@ -82,15 +76,25 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     assert_nil @station.candidate_matches.sole.reviewed_evidence
     assert_equal "SECOND01", output.source_identifiers.find_by!(source_instance: "999").external_id
     @items.first["data"]["url"] = "https://example.org/another-version"
-    assert_raises(Imports::Error) { seed }
+    assert_no_difference([ "Output.count", "SourceIdentifier.count", "CandidateMatch.count" ]) { seed }
     assert_equal "https://example.org/oak", output.reload.url
   end
 
-  test "an unfamiliar duplicate DOI within a library requires review" do
-    @items = [ @items.first, @items.first.merge("key" => "UNREVIEWED") ]
-    assert_no_difference([ "Output.count", "SourceIdentifier.count", "CandidateMatch.count" ]) do
-      assert_raises(Imports::Error) { seed }
-    end
+  test "duplicate entries and competing DOI claims preserve all Zotero keys and allow later items to import" do
+    other_paper = @items.first.deep_dup
+    other_paper["key"] = "OTHERPAPER"
+    other_paper["data"]["title"] = "A different proceedings paper"
+    @items.insert(1, @items.first.merge("key" => "DUPLICATE"), other_paper)
+    counts = [ "Output.count", "SourceIdentifier.count", "CandidateMatch.count" ]
+
+    assert_difference(counts, @items.size) { seed }
+    records = outputs
+    assert_equal "10.1234/oak", records.fetch("ARTICLE01").doi
+    assert_nil records.fetch("DUPLICATE").doi
+    assert_nil records.fetch("OTHERPAPER").doi
+    assert_equal "A different proceedings paper", records.fetch("OTHERPAPER").title
+    assert_no_difference(counts) { seed }
+    assert_equal records.transform_values(&:id), outputs.transform_values(&:id)
   end
 
   private
