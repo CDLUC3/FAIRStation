@@ -1,0 +1,9 @@
+shared:
+  quail_ridge:
+    station:
+      source_system: rams
+      source_instance: ucnature
+      external_id: "27"
+    group_id: "323576"
+    evidence_label: In Quail Ridge Zotero library
+    trusted: true
