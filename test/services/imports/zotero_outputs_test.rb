@@ -23,6 +23,37 @@ class ZoteroOutputsTest < ActiveSupport::TestCase
     assert_equal "ARTICLE", output.source_identifiers.sole.external_id
   end
 
+  test "shares one output across four libraries when DOI and normalized title agree" do
+    work = { "itemType" => "journalArticle", "title" => "Oak habitat", "DOI" => "10.1234/oak" }
+    original = import("key" => "BOYD", "data" => work.merge("url" => "https://example.org/oak", "date" => "2021-05-01"))
+    variants = {
+      "SANTA_CRUZ" => { "url" => "https://example.org/catalog/oak", "date" => "2021" },
+      "QUAIL_RIDGE" => { "title" => " OAK   HABITAT ", "DOI" => "doi: https://doi.org/10.1234/OAK" },
+      "MCLAUGHLIN" => { "date" => "May 2021" }
+    }
+
+    assert_no_difference("Output.count") do
+      variants.each_with_index do |(key, fields), index|
+        output = Imports::ZoteroOutputs.new((124 + index).to_s).import({ "key" => key, "data" => work.merge(fields) }, retrieved_at: Time.current)
+        assert_equal original, output
+      end
+    end
+    assert_equal %w[BOYD MCLAUGHLIN QUAIL_RIDGE SANTA_CRUZ], original.source_identifiers.order(:external_id).pluck(:external_id)
+    assert_equal [ "Oak habitat", "10.1234/oak", "https://example.org/oak" ], original.reload.values_at(:title, :doi, :url)
+  end
+
+  test "does not share a proceedings DOI across libraries when the titles differ" do
+    paper = { "itemType" => "conferencePaper", "title" => "Oak habitat", "DOI" => "10.1234/proceedings" }
+    original = import("key" => "FIRST", "data" => paper)
+    item = { "key" => "SECOND", "data" => paper.merge("title" => "Coastal restoration") }
+    other = Imports::ZoteroOutputs.new("124").import(item, retrieved_at: Time.current)
+
+    refute_equal original, other
+    assert_equal "10.1234/proceedings", original.reload.doi
+    assert_equal [ "Coastal restoration", nil ], other.values_at(:title, :doi)
+    assert_equal "SECOND", other.source_identifiers.sole.external_id
+  end
+
   test "extracts prefixed DOI tokens and maps supported item types" do
     chapter = import("key" => "CHAPTER", "data" => { "itemType" => "bookSection", "DOI" => "DOI: 10.1002/WSB108" })
     dataset = import("key" => "DATASET", "data" => { "itemType" => "dataset", "DOI" => "doi: http://dx.doi.org/10.7589/0090-3558-13.4.448" })

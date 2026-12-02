@@ -71,11 +71,11 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     @config = { group_id: "999", evidence_label: "In the second library" }
     @station = Station.create!(name: "Second reserve")
     @items.first["key"] = "SECOND01"
+    @items.first["data"]["url"] = "https://example.org/another-version"
     assert_difference({ "Output.count" => 0, "SourceIdentifier.count" => 1, "CandidateMatch.count" => 1 }) { seed }
     assert_equal %w[confirmed pending], output.candidate_matches.order(:id).pluck(:review_status)
     assert_nil @station.candidate_matches.sole.reviewed_evidence
     assert_equal "SECOND01", output.source_identifiers.find_by!(source_instance: "999").external_id
-    @items.first["data"]["url"] = "https://example.org/another-version"
     assert_no_difference([ "Output.count", "SourceIdentifier.count", "CandidateMatch.count" ]) { seed }
     assert_equal "https://example.org/oak", output.reload.url
   end
