@@ -1,8 +1,8 @@
 class Output < ApplicationRecord
-  # DMP Tool Works Matching's normalized DataCite work types, stored in lowercase.
+  # Normalized work types from DMP Tool Works Matching and DataCite.
   KINDS = %w[
-    article audio_visual book book_chapter dataset dissertation event image interactive_resource
-    other output_management_plan peer_review physical_object preprint report software sound standard
+    article audio_visual book book_chapter conference_paper dataset dissertation event image
+    interactive_resource other output_management_plan peer_review physical_object preprint report software sound standard
   ].freeze
 
   has_many :source_identifiers, as: :record, dependent: :destroy, inverse_of: :record

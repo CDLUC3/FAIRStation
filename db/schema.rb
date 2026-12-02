@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_163206) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_143017) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -82,8 +82,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_163206) do
     t.datetime "retrieved_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "published_year"
     t.index ["doi"], name: "index_outputs_on_doi", unique: true
-    t.check_constraint "`kind` in (_utf8mb4'article',_utf8mb4'audio_visual',_utf8mb4'book',_utf8mb4'book_chapter',_utf8mb4'dataset',_utf8mb4'dissertation',_utf8mb4'event',_utf8mb4'image',_utf8mb4'interactive_resource',_utf8mb4'other',_utf8mb4'output_management_plan',_utf8mb4'peer_review',_utf8mb4'physical_object',_utf8mb4'preprint',_utf8mb4'report',_utf8mb4'software',_utf8mb4'sound',_utf8mb4'standard')", name: "outputs_kind"
+    t.check_constraint "`kind` in (_utf8mb4'article',_utf8mb4'audio_visual',_utf8mb4'book',_utf8mb4'book_chapter',_utf8mb4'dataset',_utf8mb4'dissertation',_utf8mb4'event',_utf8mb4'image',_utf8mb4'interactive_resource',_utf8mb4'other',_utf8mb4'output_management_plan',_utf8mb4'peer_review',_utf8mb4'physical_object',_utf8mb4'preprint',_utf8mb4'report',_utf8mb4'software',_utf8mb4'sound',_utf8mb4'standard',_utf8mb4'conference_paper')", name: "outputs_kind"
   end
 
   create_table "people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
