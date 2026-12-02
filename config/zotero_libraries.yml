@@ -7,8 +7,3 @@ shared:
     group_id: "323576"
     evidence_label: In Quail Ridge Zotero library
     trusted: true
-    # Reviewed Zotero records for the same version. The canonical item supplies the bibliography.
-    duplicates:
-      - canonical: 2JU2KX23
-        alias: 2LIN27AR
-        doi: 10.1101/2022.06.15.496337

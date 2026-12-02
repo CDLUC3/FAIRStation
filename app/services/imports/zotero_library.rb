@@ -20,17 +20,7 @@ module Imports
     private
 
     def seed_items(items, retrieved_at:)
-      by_key = items.index_by { |item| item.fetch("key") }
-      @source.duplicates.each { |rule| seed_duplicate(by_key, rule, retrieved_at: retrieved_at) }
-      by_key.each_value { |item| seed_match(@outputs.import(item, retrieved_at: retrieved_at)) }
-    end
-
-    def seed_duplicate(by_key, rule, retrieved_at:)
-      duplicate = by_key.delete(rule.fetch(:alias))
-      return unless duplicate
-      primary = by_key.delete(rule.fetch(:canonical))
-      raise Error, "Missing canonical Zotero item #{rule[:canonical]}" unless primary
-      seed_match(@outputs.import_duplicate(primary, duplicate, rule.fetch(:doi), retrieved_at: retrieved_at))
+      items.each { |item| seed_match(@outputs.import(item, retrieved_at: retrieved_at)) }
     end
 
     def seed_match(output)
