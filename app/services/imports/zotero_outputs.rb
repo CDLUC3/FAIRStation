@@ -1,7 +1,8 @@
 module Imports
   class ZoteroOutputs
     KINDS = { "journalArticle" => "article", "preprint" => "preprint", "thesis" => "dissertation",
-              "report" => "report", "book" => "book", "bookSection" => "book_chapter", "dataset" => "dataset" }.freeze
+              "report" => "report", "book" => "book", "bookSection" => "book_chapter", "dataset" => "dataset",
+              "conferencePaper" => "conference_paper" }.freeze
 
     def initialize(group_id)
       @group_id = group_id
@@ -49,12 +50,8 @@ module Imports
       parsed_date = item.dig("meta", "parsedDate")
       published_on = full_date(parsed_date) || full_date(data["date"])
       published_year = published_on&.year || publication_year(parsed_date) || publication_year(data["date"])
-      { kind: KINDS.fetch(data.fetch("itemType"), "other"), title: data["title"], doi: extract_doi(data["DOI"]),
+      { kind: KINDS.fetch(data.fetch("itemType"), "other"), title: data["title"], doi: Matching::DoiMatcher.extract(data["DOI"]),
         url: data["url"].presence, published_on: published_on, published_year: published_year, retrieved_at: retrieved_at }
-    end
-
-    def extract_doi(value)
-      value.to_s[/\b10\.\d+(?:\.\d+)*\/\S+/]&.downcase&.unicode_normalize
     end
 
     def publication_year(value)

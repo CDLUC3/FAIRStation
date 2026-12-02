@@ -31,6 +31,12 @@ class ZoteroOutputsTest < ActiveSupport::TestCase
     assert_equal [ "dataset", "10.7589/0090-3558-13.4.448" ], dataset.values_at(:kind, :doi)
   end
 
+  test "imports conference papers as a distinct output kind" do
+    paper = import("key" => "PAPER", "data" => { "itemType" => "conferencePaper", "title" => "Island restoration" })
+
+    assert_equal "conference_paper", paper.reload.kind
+  end
+
   test "retains a year for undated issues with the same title and ignores a URL without a DOI" do
     issue = { "itemType" => "journalArticle", "title" => "Regional highlights" }
     first = import("key" => "ISSUE1", "meta" => { "parsedDate" => "1998-00-00" },
