@@ -1,7 +1,7 @@
 require "test_helper"
-require_relative "../../support/rams_import"
+require_relative "../../../support/rams_import"
 
-class Rams::ImportWorkflowTest < ActiveSupport::TestCase
+class Imports::Rams::ImportWorkflowTest < ActiveSupport::TestCase
   include RamsImport
 
   test "unchanged repeat runs do not add SELECTs per project or repeated user" do
@@ -50,7 +50,7 @@ class Rams::ImportWorkflowTest < ActiveSupport::TestCase
   test "imported counts include only distinct records processed by this run" do
     first = sync
     assert_equal({ "Station" => 1, "ResearchActivity" => 8, "Person" => 1, "ActivityPerson" => 9 }, first.fetch(:imported))
-    @adapter = Rams::Adapter.new(connection: @connection, reserve_id: 3)
+    @adapter = Imports::Rams::Adapter.new(connection: @connection, reserve_id: 3)
     @rows["reserves"].sole.merge!("id" => 3, "name" => "Another reserve")
     user = { "id" => 900, "full_name" => "Another researcher", "orcid" => nil }
     @rows["projects"] = [ @rows["projects"].first.merge("id" => 900, "reserve" => { "id" => 3 }, "owner" => user) ]

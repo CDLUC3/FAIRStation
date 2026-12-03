@@ -4,8 +4,8 @@ namespace :rams do
     abort "RAMS test sync runs only in FAIR Station development" unless Rails.env.development?
     abort "Usage: bin/rails 'rams:sync[connection,reserve_id]'" if args[:connection].blank? || args[:reserve_id].blank?
 
-    connection = SourceConnection.load(args[:connection])
-    adapter = Rams::Adapter.new(connection: connection, reserve_id: args[:reserve_id])
+    connection = Imports::SourceConnection.load(args[:connection])
+    adapter = Imports::Rams::Adapter.new(connection: connection, reserve_id: args[:reserve_id])
     client = Rams::Client.new(token: connection.credential, base_url: connection.base_url)
     result = Imports::Sync.new(adapter: adapter, client: client).call
     result.fetch(:counts).each do |resource, counts|

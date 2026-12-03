@@ -1,7 +1,7 @@
 require "test_helper"
-require_relative "../../support/rams_import"
+require_relative "../../../support/rams_import"
 
-class Rams::ProjectAssignmentTest < ActiveSupport::TestCase
+class Imports::Rams::ProjectAssignmentTest < ActiveSupport::TestCase
   include RamsImport
 
   test "rejects conflicting ORCIDs in RAMS rows for the same user" do

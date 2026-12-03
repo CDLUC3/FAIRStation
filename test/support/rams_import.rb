@@ -8,8 +8,8 @@ module RamsImport
 
   included do
     setup do
-      @connection = SourceConnection.load(:ucnature)
-      @adapter = Rams::Adapter.new(connection: @connection, reserve_id: 27)
+      @connection = Imports::SourceConnection.load(:ucnature)
+      @adapter = Imports::Rams::Adapter.new(connection: @connection, reserve_id: 27)
       @evidence_directory = Dir.mktmpdir("rams-test-")
       @station = Station.create!(name: "Quail Ridge Reserve", longitude: "-122.149444", doi: "10.21973/N30T0K")
       @station.source_identifiers.create!(**@adapter.source, external_id: "27")

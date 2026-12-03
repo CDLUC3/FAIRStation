@@ -1,7 +1,7 @@
 require "test_helper"
-require_relative "../../support/rams_import"
+require_relative "../../../support/rams_import"
 
-class Rams::ImportEvidenceTest < ActiveSupport::TestCase
+class Imports::Rams::ImportEvidenceTest < ActiveSupport::TestCase
   include RamsImport
 
   test "snapshot write failure prevents import" do
