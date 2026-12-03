@@ -1,0 +1,42 @@
+version: 0.2
+env:
+  shell: bash
+phases:
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        source_commit=$(git rev-parse HEAD)
+        if [[ "$source_commit" != "$CODEBUILD_RESOLVED_SOURCE_VERSION" ]]; then
+          echo 'The Git checkout does not match the pipeline source commit.' >&2
+          exit 1
+        fi
+        release_tags=$(git tag --list 'v*' --points-at "$source_commit")
+        if [[ -z "$release_tags" ]]; then
+          echo "Commit $source_commit has no FAIR Station v* release tag." >&2
+          exit 1
+        fi
+        printf 'FAIR Station release tag(s) for %s:\n%s\n' "$source_commit" "$release_tags"
+        image_tag="sha-$CODEBUILD_RESOLVED_SOURCE_VERSION"
+        image_digest() {
+          aws ecr batch-get-image --repository-name "$REPOSITORY_NAME" \
+            --image-ids "imageTag=$image_tag" --query 'images[0].imageId.imageDigest' --output text
+        }
+        digest=$(image_digest)
+        if [[ "$digest" == None || -z "$digest" ]]; then
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY_URI%%/*}"
+          git archive "$source_commit" |
+            docker build --platform linux/arm64 --provenance=false -t "$REPOSITORY_URI:$image_tag" -
+          docker push "$REPOSITORY_URI:$image_tag"
+          digest=$(image_digest)
+        fi
+        if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+          echo 'ECR did not return an image digest for the release.' >&2
+          exit 1
+        fi
+        mkdir -p image-output
+        printf '%s\n' "$source_commit" > image-output/source-commit.txt
+artifacts:
+  base-directory: image-output
+  files:
+    - source-commit.txt
