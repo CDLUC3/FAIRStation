@@ -1,9 +1,5 @@
 # Rails conventions
 
-FAIR Station is a server-rendered Rails application with its own database.
-Use implemented requirements to guide changes to the research model. The
-exploratory schema and context documents are background for that work.
-
 ## Responsibilities
 
 - Controllers handle HTTP, permitted parameters, authorization, and responses.
@@ -18,23 +14,9 @@ exploratory schema and context documents are background for that work.
 
 ## Application directories
 
-- `app/models` holds Active Record classes. Keep associations, validations, and
-  rules about a persisted record with that record. For example, `CandidateMatch`
-  owns the rules for recording a review.
-- `app/clients/<provider>` owns the provider API, including HTTP, pagination,
-  response parsing, and provider errors. `Rams::Page` lives beside `Rams::Client`
-  because the client uses it to check pagination across a collection.
-- `app/features/<feature>` groups an application operation with the plain Ruby
-  objects it uses. The feature directory supplies the Ruby namespace. For example,
-  `features/imports/sync.rb` defines `Imports::Sync`. It coordinates retrieval,
-  archiving, and persistence. Its RAMS adapter and snapshot live together under
-  `features/imports/rams` because they determine which records an import includes.
-- Use the same layout for matching. Previewing and saving leads are operations.
-  A lead carries evidence between them, and a phrase matcher helps identify that
-  evidence. Group these objects under `app/features/matching`. Use ordinary Ruby
-  methods for their behavior and extract shared code when callers need the same rule.
-- Rake tasks in `lib/tasks` read arguments, invoke feature operations, and report
-  outcomes. Controllers can invoke the same operations for web requests.
+- `app/models` — Active Record models and their invariants.
+- `app/clients/<provider>` — API clients and provider-specific response handling.
+- `app/features/<feature>` — operations and the plain Ruby objects they use.
 
 ## Database changes
 
@@ -42,9 +24,7 @@ exploratory schema and context documents are background for that work.
   Read RAMS data through its API using the configured source connection.
   Local development uses the same engine version as deployment, started by
   `bin/setup` from `compose.yml`. `database.yml` does not read `DATABASE_URL`.
-- Generate migrations with `bin/rails generate migration`; commit migrations and
-  the generated `db/schema.rb`. Do not hand-edit schema dumps
-  or translate the exploratory `SCHEMA.md` into tables without an approved requirement.
+- Generate migrations with `bin/rails generate migration` and commit the generated `db/schema.rb` with them.
 - Use constraints, indexes, defaults, and model validations to protect real invariants.
   Use transactions with bang writes or explicit failure handling for atomic changes.
 - Review migrations for existing data, locking, and recoverability. Do not rewrite

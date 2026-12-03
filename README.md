@@ -164,7 +164,3 @@ deploy design is recorded in the deferred section of the architecture decisions.
 Read [AGENTS.md](AGENTS.md) for the short working entrypoint and
 [Rails guidelines](docs/rails_guidelines.md) for Rails responsibilities, migrations,
 testing, authorization boundaries, and external-source provenance.
-
-Existing `SCHEMA.md` and the domain/context documents under `docs/` are preserved
-exploration notes, not an approved schema, identity-provider choice, or description
-of implemented features. No domain models or integrations were added by this bootstrap.

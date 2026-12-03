@@ -28,7 +28,3 @@ credentials such as `RELEASE_APP_PRIVATE_KEY` stay in GitHub Actions.
 - [GitHub setup](docs/github_setup.md): branch protections and the release token.
 - [Architecture decisions](docs/architecture_decisions.md): stack and deferred AWS work.
 - [Rails guidelines](docs/rails_guidelines.md): responsibilities, database changes, tests, authorization, and provenance.
-
-Existing `SCHEMA.md` and domain/context documents under `docs/` are exploratory
-background, not approved implementation requirements. The research model and
-identity provider remain undecided.
