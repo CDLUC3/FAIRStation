@@ -1,4 +1,4 @@
-module Rams
+module Imports::Rams
   # Collected responses from a scope-checked pull; not an atomic source snapshot.
   class Snapshot
     attr_reader :collections, :adapter, :retrieved_at
@@ -8,12 +8,12 @@ module Rams
       verify_reserve!(reserves.fetch("data"), adapter)
       visits = client.collection("visits", reserve_id: adapter.reserve_id)
       visits.fetch("data").each do |row|
-        raise Error, "Out-of-scope visits record #{row['id']}" unless row.dig("reserve", "id") == adapter.reserve_id
+        raise ::Rams::Error, "Out-of-scope visits record #{row['id']}" unless row.dig("reserve", "id") == adapter.reserve_id
       end
       ids = visits.fetch("data").map { |row| row.fetch("project").fetch("id") }.uniq
       projects = ids.map do |id|
         client.record("projects", id).tap do |row|
-          raise Error, "RAMS returned the wrong project for #{id}" unless row.fetch("id") == id
+          raise ::Rams::Error, "RAMS returned the wrong project for #{id}" unless row.fetch("id") == id
         end
       end
 
@@ -28,7 +28,7 @@ module Rams
 
     def self.verify_reserve!(reserves, adapter)
       unless reserves.one? { |row| row.fetch("id") == adapter.reserve_id }
-        raise Error, "Selected reserve #{adapter.reserve_id} is not visible in the RAMS directory; stopped"
+        raise ::Rams::Error, "Selected reserve #{adapter.reserve_id} is not visible in the RAMS directory; stopped"
       end
     end
 
@@ -66,7 +66,7 @@ module Rams
 
     def verify_projects!
       visit_projects = rows("visits").map { |row| row.fetch("project").fetch("id") }.to_set
-      raise Error, "Visit-linked project selection is incomplete" unless project_ids == visit_projects
+      raise ::Rams::Error, "Visit-linked project selection is incomplete" unless project_ids == visit_projects
     end
 
     def verify_visits!
@@ -81,7 +81,7 @@ module Rams
     end
 
     def verify_reserve_link!(row, resource)
-      raise Error, "Out-of-scope #{resource} record #{row['id']}" unless row.dig("reserve", "id") == adapter.reserve_id
+      raise ::Rams::Error, "Out-of-scope #{resource} record #{row['id']}" unless row.dig("reserve", "id") == adapter.reserve_id
     end
   end
 end

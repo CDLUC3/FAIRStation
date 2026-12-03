@@ -1,8 +1,8 @@
 require "test_helper"
 
-class SourceConnectionTest < ActiveSupport::TestCase
+class Imports::SourceConnectionTest < ActiveSupport::TestCase
   test "loads an installation independently of its reserves" do
-    connection = SourceConnection.load(:ucnature)
+    connection = Imports::SourceConnection.load(:ucnature)
     assert_equal "rams", connection.adapter
     assert_equal "https://rams.ucnature.org/api/v1/", connection.base_url
     assert_equal({ source_system: "rams", source_instance: "ucnature" }, connection.source)
@@ -10,6 +10,6 @@ class SourceConnectionTest < ActiveSupport::TestCase
   end
 
   test "unknown connections fail rather than falling back to another installation" do
-    assert_raises(KeyError) { SourceConnection.load(:unknown) }
+    assert_raises(KeyError) { Imports::SourceConnection.load(:unknown) }
   end
 end

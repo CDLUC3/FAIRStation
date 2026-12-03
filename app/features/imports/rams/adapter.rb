@@ -1,4 +1,4 @@
-module Rams
+module Imports::Rams
   # Interprets RAMS payloads; the importer sees only FAIR Station records.
   class Adapter
     PROJECT_FIELDS = {
@@ -22,7 +22,7 @@ module Rams
     attr_reader :connection, :reserve_id
 
     def initialize(connection:, reserve_id:)
-      raise Error, "Expected a RAMS connection" unless connection.adapter == "rams"
+      raise ::Rams::Error, "Expected a RAMS connection" unless connection.adapter == "rams"
       @connection, @reserve_id = connection, Integer(reserve_id)
     end
 
@@ -47,7 +47,7 @@ module Rams
 
     def station(collections)
       row = rows(collections, "reserves").find { |candidate| candidate.fetch("id") == reserve_id }
-      raise Error, "Selected reserve #{reserve_id} is absent from source data" unless row
+      raise ::Rams::Error, "Selected reserve #{reserve_id} is absent from source data" unless row
       Imports::Batch::StationInput.new(external_id: reserve_id, attributes: row.slice(*STATION_FIELDS).symbolize_keys)
     end
 
@@ -58,7 +58,7 @@ module Rams
         .map { |row| row.fetch("project").fetch("id") }.to_set
       selected = rows(collections, "projects").select { |row| ids.include?(row.fetch("id")) }
       unless selected.pluck("id").to_set == ids
-        raise Error, "Visit-linked projects are missing from source data"
+        raise ::Rams::Error, "Visit-linked projects are missing from source data"
       end
       selected
     end
@@ -77,7 +77,7 @@ module Rams
 
     def user_assertion(rows)
       orcids = rows.filter_map { |row| Person.normalize_value_for(:orcid, row.fetch("orcid")) }.uniq
-      raise Error, "Inconsistent ORCIDs for RAMS user #{rows.first['id']}" if orcids.many?
+      raise ::Rams::Error, "Inconsistent ORCIDs for RAMS user #{rows.first['id']}" if orcids.many?
       rows.last.merge("orcid" => orcids.first)
     end
 
@@ -102,7 +102,7 @@ module Rams
     end
 
     def membership(row, institutions)
-      raise Error, "Membership #{row['id']} has no user" unless row["user"]
+      raise ::Rams::Error, "Membership #{row['id']} has no user" unless row["user"]
       Imports::Batch::MembershipInput.new(external_id: row.fetch("id"),
         attributes: membership_attributes(row, institutions),
         activity_id: row.fetch("project").fetch("id"), person_id: row.fetch("user").fetch("id"))

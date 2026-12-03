@@ -54,7 +54,7 @@ module Imports
       parsed_date = item.dig("meta", "parsedDate")
       published_on = full_date(parsed_date) || full_date(data["date"])
       published_year = published_on&.year || publication_year(parsed_date) || publication_year(data["date"])
-      { kind: KINDS.fetch(data.fetch("itemType"), "other"), title: data["title"], doi: Matching::DoiMatcher.extract(data["DOI"]),
+      { kind: KINDS.fetch(data.fetch("itemType"), "other"), title: data["title"], doi: Imports::DoiExtractor.extract(data["DOI"]),
         url: data["url"].presence, published_on: published_on, published_year: published_year, retrieved_at: retrieved_at }
     end
 

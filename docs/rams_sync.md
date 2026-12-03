@@ -34,7 +34,7 @@ The imported-record summary counts distinct records processed by the current
 batch, including existing records on reruns, rather than installation-wide
 totals or only newly created records.
 
-`Rams::Snapshot` is a collected set of API responses, not an atomic point-in-time
+`Imports::Rams::Snapshot` is a collected set of API responses, not an atomic point-in-time
 snapshot. Offset pagination cannot detect every equal-count source change.
 Network errors and invalid/inconsistent pagination stop the pull. There are no
 automatic retries or incremental watermarks.

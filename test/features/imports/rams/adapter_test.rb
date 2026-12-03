@@ -1,11 +1,11 @@
 require "test_helper"
-require_relative "../../support/rams_collections"
+require_relative "../../../support/rams_collections"
 
-class Rams::AdapterTest < ActiveSupport::TestCase
+class Imports::Rams::AdapterTest < ActiveSupport::TestCase
   include RamsCollections
 
   setup do
-    @adapter = Rams::Adapter.new(connection: SourceConnection.load(:ucnature), reserve_id: 27)
+    @adapter = Imports::Rams::Adapter.new(connection: Imports::SourceConnection.load(:ucnature), reserve_id: 27)
     @rows = rams_rows
   end
 
@@ -33,7 +33,7 @@ class Rams::AdapterTest < ActiveSupport::TestCase
   end
 
   test "another reserve uses the same mappings and directory metadata" do
-    @adapter = Rams::Adapter.new(connection: SourceConnection.load(:ucnature), reserve_id: 3)
+    @adapter = Imports::Rams::Adapter.new(connection: Imports::SourceConnection.load(:ucnature), reserve_id: 3)
     @rows["reserves"].first.merge!("id" => 3, "name" => "Another reserve")
     @rows["visits"].each { |row| row["reserve"]["id"] = 3 }
     assert_equal "Another reserve", translate.stations.sole.attributes[:name]
@@ -49,8 +49,8 @@ class Rams::AdapterTest < ActiveSupport::TestCase
   end
 
   test "another installation retains its directory coordinates" do
-    connection = SourceConnection.load(:ucnature).with(source: { source_system: "rams", source_instance: "another" })
-    @adapter = Rams::Adapter.new(connection: connection, reserve_id: 27)
+    connection = Imports::SourceConnection.load(:ucnature).with(source: { source_system: "rams", source_instance: "another" })
+    @adapter = Imports::Rams::Adapter.new(connection: connection, reserve_id: 27)
     assert_equal 122.149444, translate.stations.sole.attributes[:longitude]
   end
 
@@ -85,7 +85,7 @@ class Rams::AdapterTest < ActiveSupport::TestCase
     @rows["reserves"] << @rows["reserves"].first.merge("id" => 3)
     @rows["visits"] << @rows["visits"].first.merge("id" => 900, "reserve" => { "id" => 3 })
     assert_equal [ 27 ], translate.activities.first.station_ids
-    @adapter = Rams::Adapter.new(connection: SourceConnection.load(:ucnature), reserve_id: 3)
+    @adapter = Imports::Rams::Adapter.new(connection: Imports::SourceConnection.load(:ucnature), reserve_id: 3)
     assert_equal [ 27 ], translate.activities.map(&:external_id)
     assert_equal [ 3 ], translate.activities.sole.station_ids
   end

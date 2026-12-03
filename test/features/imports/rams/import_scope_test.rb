@@ -1,7 +1,7 @@
 require "test_helper"
-require_relative "../../support/rams_import"
+require_relative "../../../support/rams_import"
 
-class Rams::ImportScopeTest < ActiveSupport::TestCase
+class Imports::Rams::ImportScopeTest < ActiveSupport::TestCase
   include RamsImport
 
   test "empty projects and missing selected reserves stop before any writes" do
@@ -29,7 +29,7 @@ class Rams::ImportScopeTest < ActiveSupport::TestCase
   end
 
   test "imports another reserve using the same adapter and discovered station metadata" do
-    @adapter = Rams::Adapter.new(connection: @connection, reserve_id: 3)
+    @adapter = Imports::Rams::Adapter.new(connection: @connection, reserve_id: 3)
     @rows["reserves"].first.merge!("id" => 3, "name" => "Another reserve", "short_name" => "Another")
     @rows["projects"].each { |row| row["reserve"] = { "id" => 3, "name" => "Another reserve" } }
     %w[visits fundings].each { |resource| @rows[resource].each { |row| row["reserve"]["id"] = 3 } }
@@ -68,7 +68,7 @@ class Rams::ImportScopeTest < ActiveSupport::TestCase
 
   test "a shared project keeps both station links across repeated syncs" do
     sync
-    @adapter = Rams::Adapter.new(connection: @connection, reserve_id: 3)
+    @adapter = Imports::Rams::Adapter.new(connection: @connection, reserve_id: 3)
     @rows["reserves"] << @rows["reserves"].first.merge("id" => 3, "name" => "Second station")
     @rows["visits"].each { |row| row["reserve"]["id"] = 3 }
     @rows["fundings"] = []

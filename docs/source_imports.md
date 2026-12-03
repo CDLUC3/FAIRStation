@@ -7,7 +7,7 @@ memberships supply its people and their roles.
 ```mermaid
 flowchart TD
     client["Rams::Client fetches RAMS API pages"]
-    client -->|Parsed API responses| adapter["Rams::Adapter adds projects with a visit<br/>at this reserve to the import batch"]
+    client -->|Parsed API responses| adapter["Imports::Rams::Adapter adds projects with a visit<br/>at this reserve to the import batch"]
     adapter -->|Imports::Batch| importer["Imports::BatchImport matches and writes records"]
     importer --> records["Research activities<br/>linked to stations and people"]
     importer -.-> provenance["Provenance<br/>RAMS IDs and import receipt"]

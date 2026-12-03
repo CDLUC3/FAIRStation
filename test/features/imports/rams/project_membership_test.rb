@@ -1,7 +1,7 @@
 require "test_helper"
-require_relative "../../support/rams_import"
+require_relative "../../../support/rams_import"
 
-class Rams::ProjectMembershipTest < ActiveSupport::TestCase
+class Imports::Rams::ProjectMembershipTest < ActiveSupport::TestCase
   include RamsImport
 
   test "shared identity memberships can change roles together on a later run" do
