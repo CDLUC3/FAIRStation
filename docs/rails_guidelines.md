@@ -1,16 +1,13 @@
 # Rails conventions
 
 FAIR Station is a server-rendered Rails application with its own database.
-Keep the foundation independent of the research model and identity provider;
-neither is selected by the existing exploratory schema/context documents.
+Use implemented requirements to guide changes to the research model. The
+exploratory schema and context documents are background for that work.
 
 ## Responsibilities
 
 - Controllers handle HTTP, permitted parameters, authorization, and responses.
   Prefer RESTful resources as workflows emerge, not a separate frontend/API.
-- Keep persistence and invariants in Active Record models when actual requirements
-  justify models. Extract cohesive Ruby objects for demonstrated complexity, not
-  speculative services, operation frameworks, or empty namespaces.
 - Keep queries and business calculations out of ERB. Use helpers for formatting
   and partials with explicit locals for repeated markup; add presenters only when needed.
 - Prefer Turbo for navigation and forms, Stimulus for small browser behaviors.
@@ -19,14 +16,34 @@ neither is selected by the existing exploratory schema/context documents.
 - Limit callbacks to record integrity. Make external calls and other side effects
   explicit rather than hiding them in persistence callbacks.
 
+## Application directories
+
+- `app/models` holds Active Record classes. Keep associations, validations, and
+  rules about a persisted record with that record. For example, `CandidateMatch`
+  owns the rules for recording a review.
+- `app/clients/<provider>` owns the provider API, including HTTP, pagination,
+  response parsing, and provider errors. `Rams::Page` lives beside `Rams::Client`
+  because the client uses it to check pagination across a collection.
+- `app/features/<feature>` groups an application operation with the plain Ruby
+  objects it uses. The feature directory supplies the Ruby namespace. For example,
+  `features/imports/sync.rb` defines `Imports::Sync`. It coordinates retrieval,
+  archiving, and persistence. Its RAMS adapter and snapshot live together under
+  `features/imports/rams` because they determine which records an import includes.
+- Use the same layout for matching. Previewing and saving leads are operations.
+  A lead carries evidence between them, and a phrase matcher helps identify that
+  evidence. Group these objects under `app/features/matching`. Use ordinary Ruby
+  methods for their behavior and extract shared code when callers need the same rule.
+- Rake tasks in `lib/tasks` read arguments, invoke feature operations, and report
+  outcomes. Controllers can invoke the same operations for web requests.
+
 ## Database changes
 
 - FAIR Station owns separate development, test, and production MySQL databases.
-  RAMS access must eventually use its API, never its database or credentials.
+  Read RAMS data through its API using the configured source connection.
   Local development uses the same engine version as deployment, started by
   `bin/setup` from `compose.yml`. `database.yml` does not read `DATABASE_URL`.
 - Generate migrations with `bin/rails generate migration`; commit migrations and
-  the generated `db/schema.rb` once there is a schema. Do not hand-edit schema dumps
+  the generated `db/schema.rb`. Do not hand-edit schema dumps
   or translate the exploratory `SCHEMA.md` into tables without an approved requirement.
 - Use constraints, indexes, defaults, and model validations to protect real invariants.
   Use transactions with bang writes or explicit failure handling for atomic changes.
@@ -38,15 +55,15 @@ neither is selected by the existing exploratory schema/context documents.
 
 ## Tests and verification
 
-- Use Rails Minitest: model/PORO tests for behavior and integration tests for HTTP,
-  authorization, and failure responses. Keep fixtures minimal and setup local.
+- Use Rails Minitest. Mirror application paths in `test/models`, `test/clients`,
+  and `test/features/<feature>`. Use integration tests for HTTP, authorization,
+  and failure responses. Keep fixtures minimal and setup local.
 - Test observable outcomes, boundaries, and meaningful failures, not private methods,
   exact page prose, or implementation wiring. Prefer a failing regression before a bug fix.
 - Add browser tests when interactions warrant them; no system-test driver is installed
   in this foundation. Smoke-test changed pages in a real browser, including Hotwire,
   keyboard access, and narrow layouts.
-- Stub external HTTP at its boundary when integrations arrive; no automatic network
-  blocking library is installed. Tests must not depend on live RAMS or output providers.
+- Stub external HTTP at the provider boundary. Tests must not depend on live RAMS or output providers.
 - Run `bin/rails test` and `bin/rubocop`; `bin/ci` also prepares databases, checks
   autoloading, and runs the generated Rails security/dependency checks.
 
@@ -74,7 +91,7 @@ neither is selected by the existing exploratory schema/context documents.
   an identifier does not prove an output came from a reserve.
 - Preserve identifier types (DOI, ROR, ORCID, award identifiers), missing values,
   and source status semantics. Do not silently merge people, institutions, or outputs.
-- When imports are designed, make repeat processing safe and preserve human review
+- Make repeat imports safe and preserve human review
   decisions. Define API failure behavior explicitly rather than turning errors into empty data.
 
 ## References
