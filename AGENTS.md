@@ -23,7 +23,8 @@ credentials such as `RELEASE_APP_PRIVATE_KEY` stay in GitHub Actions.
 
 ## Read when relevant
 
-- [README](README.md): prerequisites, setup, verification, and release workflow.
+- [README](README.md): local quickstart and verification.
+- [Source imports](docs/source_imports.md): local data, RAMS access, and import behavior.
 - [Git conventions](docs/git_conventions.md): commit, branch, PR, and release rules.
 - [GitHub setup](docs/github_setup.md): branch protections and the release token.
 - [Architecture decisions](docs/architecture_decisions.md): stack and deferred AWS work.
