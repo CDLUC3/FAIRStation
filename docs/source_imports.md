@@ -15,6 +15,15 @@ flowchart TD
     importer -.-> provenance["Provenance<br/>RAMS IDs and import receipt"]
 ```
 
+Each sync starts RAMS requests at least 250 milliseconds apart (up to 240 per
+minute). Overlapping syncs share the RAMS quota and pace their requests
+independently. On HTTP 429, the client retries the same request up to twice when
+RAMS sends a usable `Retry-After`. It waits for the longer delay if RAMS also sends
+a usable `RateLimit-Reset`. Each wait is limited to two minutes. Persistent
+throttling, a missing or unusable `Retry-After`, and a delay over two minutes stop
+the pull before it writes any records. Network errors and invalid or inconsistent
+pagination also stop the pull. Each new run fetches from the beginning.
+
 The adapter is configured for one reserve. It uses that reserve ID to filter
 visits in the API responses, then returns an in-memory `Imports::Batch`.
 Within the caller's transaction, the importer writes stations, people,
