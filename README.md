@@ -68,3 +68,21 @@ Run `bin/rails 'matching:save_datacite[station_id,context|context,exclusion|excl
 to search the public DataCite DOI index. Like the OpenAlex save task, this examines
 the first 100 hits and reports the total available. Only strong title or description
 evidence creates leads. A later search never deletes leads absent from its page.
+
+### Manager review pilot
+
+Open `/stations/LOCAL_STATION_ID/candidate_reviews` over HTTPS. Provision each
+manager in Rails encrypted credentials with a unique random password (at least
+32 random bytes). Give the password to that manager separately. Example shape:
+
+```yaml
+pilot_reviewers:
+  manager_login:
+    password_sha256: "hex SHA-256 digest of the random password"
+    station_ids: [42]
+```
+
+IDs are local FAIR Station primary keys. HTTP Basic prompts for the manager's
+login and password. Restart after provisioning or revoking a grant. The pilot
+requires TLS and an operator who verifies reserve assignments. Institutional
+SSO and its account lifecycle remain deployment decisions.

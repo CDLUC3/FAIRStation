@@ -1,0 +1,30 @@
+<main>
+  <h1><%= @station.name %> candidate review</h1>
+  <% if @matches.empty? %><p>No pending candidates.</p><% end %>
+  <% @matches.each do |match| %>
+    <article>
+      <h2><%= match.output.title.presence || "Untitled output" %></h2>
+      <p>Score <%= match.score %></p>
+      <% if match.research_activity %><p>Project: <%= match.research_activity.title %></p><% end %>
+      <% evidence = match.review_evidence %>
+      <% if evidence.is_a?(Hash) && evidence["signals"].is_a?(Array) %>
+        <p><%= evidence["source_system"] %> · <%= evidence["source_id"] %> · <%= evidence["retrieved_at"] %></p>
+        <ul>
+          <% evidence["signals"].each do |signal| %>
+            <li><%= signal["term"] %> in <%= signal["field"] %> (<%= signal["weight"] %>) — <%= signal["excerpt"] %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p><%= evidence.as_json.to_json %></p>
+      <% end %>
+      <% if (url = review_source_url(match)) %><p><%= link_to "View source record", url %></p><% end %>
+      <%= form_with url: station_candidate_review_path(@station, match), method: :patch do |form| %>
+        <%= form.hidden_field :snapshot, value: CandidateMatch.signed_id_verifier.generate(match.review_version, purpose: :candidate_review) %>
+        <%= form.button "Confirm", name: "decision", value: "confirm" %>
+        <%= form.button "Dismiss", name: "decision", value: "dismiss" %>
+      <% end %>
+    </article>
+  <% end %>
+  <% if @page > 1 %><%= link_to "Previous page", station_candidate_reviews_path(@station, page: @page - 1) %><% end %>
+  <% if @more %><%= link_to "Next page", station_candidate_reviews_path(@station, page: @page + 1) %><% end %>
+</main>
