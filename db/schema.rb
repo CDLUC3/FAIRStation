@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_143017) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_184041) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -141,6 +141,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_143017) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "zotero_exports", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "candidate_match_id", null: false
+    t.string "group_id"
+    t.string "last_error"
+    t.string "item_key", limit: 8, null: false
+    t.string "token", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["candidate_match_id"], name: "index_zotero_exports_on_candidate_match_id", unique: true
+    t.index ["token"], name: "index_zotero_exports_on_token", unique: true
+  end
+
   add_foreign_key "activity_people", "people"
   add_foreign_key "activity_people", "research_activities"
   add_foreign_key "activity_stations", "research_activities"
@@ -149,4 +162,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_143017) do
   add_foreign_key "candidate_matches", "research_activities", on_delete: :nullify
   add_foreign_key "candidate_matches", "stations"
   add_foreign_key "source_identifiers", "import_runs"
+  add_foreign_key "zotero_exports", "candidate_matches"
 end

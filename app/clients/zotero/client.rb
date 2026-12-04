@@ -8,9 +8,10 @@ module Zotero
     Snapshot = Data.define(:collections, :metadata)
     class Error < StandardError; end
 
-    def initialize(adapter: Faraday.default_adapter)
+    def initialize(api_key: nil, adapter: Faraday.default_adapter)
       @connection = Faraday.new(url: BASE_URL, headers: { "Accept" => "application/json", "Zotero-API-Version" => "3" },
         request: { open_timeout: 10, read_timeout: 60 }) do |connection|
+        connection.headers["Zotero-API-Key"] = api_key if api_key.present?
         connection.adapter(*adapter)
       end
     end

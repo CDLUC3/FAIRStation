@@ -1,4 +1,5 @@
 <main>
+  <% if notice %><p role="status"><%= notice %></p><% end %>
   <h1><%= @station.name %> candidate review</h1>
   <% if @matches.empty? %><p>No pending candidates.</p><% end %>
   <% @matches.each do |match| %>

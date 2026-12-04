@@ -10,3 +10,13 @@ namespace :zotero do
     puts "Processed #{result.fetch(:processed)} Zotero items. Source archive: #{result.fetch(:archive)}"
   end
 end
+
+namespace :zotero do
+  desc "Retry one pending or failed manager-confirmed export by its local export ID"
+  task :deliver, [ :export_id ] => :environment do |_, args|
+    export = ZoteroExport.find(args.fetch(:export_id))
+    Exports::DeliverZotero.new(export).call
+    abort export.last_error unless export.status == "delivered"
+    puts "Delivered export #{export.id} to group #{export.group_id}"
+  end
+end
