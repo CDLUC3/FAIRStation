@@ -29,7 +29,7 @@ FileUtils.chdir APP_ROOT do
   system("bundle check") || system!("bundle install")
 
   puts "\n== Starting MySQL =="
-  if database_ready?(retries: 30)
+  if database_ready?
     puts "MySQL already accepting connections on #{DATABASE_HOST}:#{DATABASE_PORT}"
   else
     system! "docker compose up -d --wait db"

@@ -1,5 +1,5 @@
 module Matching
-  class OpenAlexOutput
+  class OpenAlexOutputResolver
     SOURCE_SYSTEM = "openalex"
     SOURCE_INSTANCE = "api.openalex.org"
 

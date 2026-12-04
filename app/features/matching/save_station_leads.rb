@@ -34,7 +34,7 @@ module Matching
     end
 
     def save_candidate!(candidate, retrieved_at, seen)
-      output = OpenAlexOutput.new(candidate).resolve!(retrieved_at:)
+      output = OpenAlexOutputResolver.new(candidate).resolve!(retrieved_at:)
       return unless output && seen.add?(output.id)
 
       match = @station.candidate_matches.lock.find_or_initialize_by(output:)
@@ -47,11 +47,11 @@ module Matching
 
     def refreshable?(match)
       match.review_status == "pending" && match.evidence.is_a?(Hash) &&
-        match.evidence["source_system"] == OpenAlexOutput::SOURCE_SYSTEM
+        match.evidence["source_system"] == OpenAlexOutputResolver::SOURCE_SYSTEM
     end
 
     def evidence_for(candidate, retrieved_at)
-      { source_system: OpenAlexOutput::SOURCE_SYSTEM, source_instance: OpenAlexOutput::SOURCE_INSTANCE,
+      { source_system: OpenAlexOutputResolver::SOURCE_SYSTEM, source_instance: OpenAlexOutputResolver::SOURCE_INSTANCE,
         source_id: candidate.id, retrieved_at: retrieved_at.iso8601, search_name: @search_name,
         publication_year: candidate.year, signals: candidate.evidence.map(&:to_h) }
     end

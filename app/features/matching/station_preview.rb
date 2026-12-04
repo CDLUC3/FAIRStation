@@ -1,13 +1,5 @@
 module Matching
   class StationPreview
-    Candidate = Data.define(:id, :doi, :title, :year, :evidence) do
-      def score = evidence.sum(&:weight)
-
-      def strong_lead?
-        signals = evidence.map(&:signal)
-        signals.include?(:station_name) && signals.include?(:context) && !signals.include?(:exclusion)
-      end
-    end
     Result = Data.define(:candidates, :examined, :total)
 
     def initialize(client:, name:, context: [], exclusions: [])
@@ -31,7 +23,7 @@ module Matching
       evidence = @evidence.for_work(title: work[:title], abstract: work[:abstract])
       return if evidence.empty?
 
-      Candidate.new(id: work.fetch(:id), doi: work[:doi], title: work[:title].presence || "Untitled",
+      Lead.new(id: work.fetch(:id), doi: work[:doi], title: work[:title].presence || "Untitled",
         year: work[:year], evidence:)
     end
 
