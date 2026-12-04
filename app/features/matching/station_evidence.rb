@@ -10,8 +10,10 @@ module Matching
       @matcher = matcher
     end
 
-    def for_work(title:, abstract:)
-      fields = { title: title.to_s.squish, abstract: abstract.to_s.squish }
+    def for_work(**metadata)
+      fields = metadata.flat_map do |field, values|
+        Array(values).map { |value| [ field, value.to_s.squish ] }
+      end
       station = find_evidence(fields, @names, signal: :station_name)
       return [] unless station
 

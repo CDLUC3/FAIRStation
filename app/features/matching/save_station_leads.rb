@@ -2,7 +2,8 @@ module Matching
   class SaveStationLeads
     Result = Data.define(:created, :refreshed, :skipped, :examined, :total)
 
-    def initialize(station:, client:, context:, exclusions: [], search_name: station.name)
+    def initialize(station:, client:, context:, exclusions: [], search_name: station.name, resolver: OpenAlex::Outputs)
+      @resolver = resolver
       @station = station
       @search_name = search_name.squish
       @preview = StationPreview.new(client:, name: @search_name, context:, exclusions:)
@@ -34,24 +35,31 @@ module Matching
     end
 
     def save_candidate!(candidate, retrieved_at, seen)
-      output = OpenAlex::Outputs.new(candidate).find_or_create!(retrieved_at:)
+      output = @resolver.new(candidate).find_or_create!(retrieved_at:)
       return unless output && seen.add?(output.id)
 
       match = @station.candidate_matches.lock.find_or_initialize_by(output:)
       return if match.persisted? && !refreshable?(match)
 
       outcome = match.new_record? ? :created : :refreshed
-      match.update!(score: candidate.score, evidence: evidence_for(candidate, retrieved_at))
+      match.update!(score: candidate.score, evidence: combined_evidence(match, candidate, retrieved_at))
       outcome
+    end
+
+    def combined_evidence(match, candidate, retrieved_at)
+      sources = match.evidence.to_h.fetch("sources") { match.persisted? ? { match.evidence.fetch("source_system") => match.evidence } : {} }
+      latest = evidence_for(candidate, retrieved_at).deep_stringify_keys
+      sources[@resolver::SOURCE_SYSTEM] = latest
+      latest.merge("sources" => sources)
     end
 
     def refreshable?(match)
       match.review_status == "pending" && match.evidence.is_a?(Hash) &&
-        match.evidence["source_system"] == OpenAlex::Outputs::SOURCE_SYSTEM
+        %w[openalex datacite].include?(match.evidence["source_system"])
     end
 
     def evidence_for(candidate, retrieved_at)
-      { source_system: OpenAlex::Outputs::SOURCE_SYSTEM, source_instance: OpenAlex::Outputs::SOURCE_INSTANCE,
+      { source_system: @resolver::SOURCE_SYSTEM, source_instance: @resolver::SOURCE_INSTANCE,
         source_id: candidate.id, retrieved_at: retrieved_at.iso8601, search_name: @search_name,
         publication_year: candidate.year, signals: candidate.evidence.map(&:to_h) }
     end
