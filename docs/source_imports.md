@@ -1,28 +1,16 @@
 # Source imports
 
-Start the app with the [local quickstart](../README.md#quickstart), then run
-these optional tasks from the repository root with MySQL running.
+These optional tasks run in development. Follow the [local quickstart](../README.md#quickstart)
+first, then run the commands from the repository root.
 
-## Seed the station and import Zotero items
+## Sync a reserve from RAMS
 
-On a fresh database, `db:prepare` loads the [built-in seed](../db/seeds.rb). Run
-`db:seed` directly if the database was already initialized and the Quail Ridge
-station is missing. The seed adds Quail Ridge Reserve and its RAMS identifier,
-reserve `27`. Both imports use that station record.
+Choose a RAMS connection from [the source configuration](../config/sources.yml)
+and a numeric reserve ID from that installation. The token for the connection
+needs access to the reserve and its visit-linked projects. The sync creates or
+reuses the local station, so a station seed is optional.
 
-```sh
-bin/rails db:seed
-bin/rails zotero:seed
-```
-
-`zotero:seed` fetches the public Quail Ridge library, prints how many items it
-processed, and reports the local source archive path. It needs network access
-and works without RAMS credentials.
-
-## Configure and run the RAMS import
-
-1. Get a scoped UC Nature RAMS API token with access to the visit-linked
-   Quail Ridge projects. To edit the shared encrypted credentials, get the
+1. For the configured UC Nature connection, get the
    matching Rails master key from the team's shared password vault and save it
    to `config/master.key`. If Rails reports a decryption error, check that the
    key matches `config/credentials.yml.enc` for this checkout. An exported
@@ -48,16 +36,31 @@ and works without RAMS credentials.
      api_token: <your scoped token>
    ```
 
-3. Run the draft sync in development. The connection key is `ucnature`
-   and the Quail Ridge reserve ID is `27`.
+3. Substitute your connection key and reserve ID in the command below.
 
    ```sh
-   bin/rails 'rams:sync[ucnature,27]'
+   bin/rails 'rams:sync[CONNECTION,RESERVE_ID]'
    ```
 
-   The task reads from the UC Nature RAMS API and writes records to your
-   local FAIR Station database. It reuses the seeded station by its RAMS
-   identifier.
+## Import a public Zotero library
+
+Choose a library key from [the Zotero configuration](../config/zotero_libraries.yml)
+and substitute it for `LIBRARY`. Its station must already exist with the source
+identifier listed in that entry.
+
+```sh
+bin/rails 'zotero:seed[LIBRARY]'
+```
+
+The task prints the number of items processed and the local archive path.
+
+### Bundled example
+
+The [database seed](../db/seeds.rb) creates Quail Ridge Reserve (UC Nature RAMS
+ID `27`). A fresh database loads it during setup. On an existing database, run
+`bin/rails db:seed` if the station is missing. Quail Ridge is currently the
+only configured Zotero library and the default for `bin/rails zotero:seed`.
+To try the RAMS sync for the same station, run `bin/rails 'rams:sync[ucnature,27]'`.
 
 ## How the RAMS sync works
 
