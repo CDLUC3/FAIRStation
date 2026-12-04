@@ -15,53 +15,126 @@ liveness check at `/up`. A draft development RAMS import exercises the initial
 research models. Research review and sign-in are not implemented; the broader
 model and identity provider remain undecided.
 
-The stack is Ruby **4.0.10**, Rails **8.1.4.1** (locked in `Gemfile.lock`), Puma,
-MySQL **8.4**, ERB, Hotwire (Turbo and Stimulus), importmap, and Propshaft. MySQL
-runs in every environment — the same engine as the deployed RDS instance — so SQL
-differences surface locally instead of in staging. Docker supplies the local
-server; no Node, Redis, or RAMS access is needed.
+- **Application** — Ruby, Rails, and Puma.
+- **Database** — MySQL in every environment. [Docker Compose](compose.yml)
+  defines the local MySQL image.
+- **Frontend** — Server-rendered ERB, Hotwire (Turbo and Stimulus), importmap,
+  and Propshaft.
 
 ## Local setup
 
-1. Install and activate the Ruby version in `.ruby-version` using your Ruby
-   manager. Install Bundler **4.0.19** if unavailable:
+### Prerequisites
+
+- [mise](https://mise.en.dev/installing-mise.html) for managing Ruby.
+- Docker with Compose. Start Docker before running setup.
+- Native gem build tools. On macOS, install Xcode Command Line Tools and
+  Homebrew's `mysql-client`. On Debian or Ubuntu, install `build-essential`
+  and `default-libmysqlclient-dev`. See the
+  [mysql2 macOS build notes](https://github.com/brianmario/mysql2#macos)
+  if Bundler has trouble compiling the gem.
+
+### Start the app
+
+1. [Activate mise for your shell](https://mise.en.dev/shell-setup.html) once.
+   With zsh, if `mise` is on your PATH, add this line to `~/.zshrc`.
+
+   ```sh
+   eval "$(mise activate zsh)"
+   ```
+
+   Open a new terminal, go to the repository root, and run `mise install`.
+   The activated shell selects the Ruby pinned in `.tool-versions` whenever
+   you enter the project. Check the versions before continuing.
 
    ```sh
    ruby --version
-   gem install bundler -v 4.0.19
    bundle --version
    ```
 
-   Ruby native extensions require a compiler toolchain (Xcode Command Line Tools
-   on macOS or build-essential on Linux). Run commands from the repository root.
-   If a shell selects system Ruby, activate your Ruby manager first; with mise,
-   prefix commands with `mise exec ruby@4.0.10 --`.
+   Ruby should match [`.tool-versions`](.tool-versions). If you need to install
+   Bundler, use the version under `BUNDLED WITH` in [`Gemfile.lock`](Gemfile.lock).
+   When upgrading Ruby, update both `.tool-versions` and `.ruby-version` (used by CI).
 
-2. Install dependencies, start MySQL, and prepare FAIR Station's local databases:
-
-   ```sh
-   bin/setup --skip-server
-   ```
-
-   This runs Bundler, starts the MySQL server defined in `compose.yml` (or uses a
-   server already listening on the configured host and port), and runs
-   `bin/rails db:prepare`. It does not reset existing data. No master key or
-   external credentials are required for development or tests. Docker must be
-   running for the default setup; set `DATABASE_HOST`, `DATABASE_PORT`,
-   `DATABASE_USERNAME`, and `DATABASE_PASSWORD` to use a different server.
-
-3. Start the app:
+2. From the project root, run `bin/setup` on the first checkout and whenever
+   you want to start the app.
 
    ```sh
-   bin/dev
+   bin/setup
    ```
 
-   Open <http://localhost:3000>. Stop with Ctrl-C. For a different port:
-   `bin/dev -p 3100`. Assets are served locally; no frontend build watcher is needed.
+   Setup installs gems as needed, starts the MySQL container if needed,
+   prepares the database while preserving existing data, and launches Rails.
+   Open <http://localhost:3000>. Ctrl-C stops Rails and leaves MySQL running
+   in the background.
+
+Running the app and tests requires no master key, RAMS access, Node, or Redis.
+
+## Bootstrap local data
+
+Run these tasks from the repository root with MySQL running. If gems are
+already installed, `bin/rails db:prepare` runs just the database
+step from `bin/setup`.
+
+### Seed the station and import Zotero items
+
+On a fresh database, `db:prepare` loads the [built-in seed](db/seeds.rb). Run
+`db:seed` directly if the database was already initialized and the Quail Ridge
+station is missing. The seed adds Quail Ridge Reserve and its RAMS identifier,
+reserve `27`. Both imports use that station record.
+
+```sh
+bin/rails db:seed
+bin/rails zotero:seed
+```
+
+`zotero:seed` fetches the public Quail Ridge library, prints how many items it
+processed, and reports the local source archive path. It needs network access
+and works without RAMS credentials.
+
+### Configure and run the RAMS import
+
+1. Get a scoped UC Nature RAMS API token with access to the visit-linked
+   Quail Ridge projects. To edit the shared encrypted credentials, get the
+   matching Rails master key from the team's shared password vault and save it
+   to `config/master.key`. If Rails reports a decryption error, check that the
+   key matches `config/credentials.yml.enc` for this checkout. An exported
+   `RAILS_MASTER_KEY` takes precedence over the file.
+
+2. If the credentials already contain a suitable token, go to step 3. Otherwise,
+   open them with a terminal editor, or use VS Code if its `code` command is
+   on your PATH. Save and close the file to let Rails re-encrypt it.
+
+   ```sh
+   VISUAL=vi bin/rails credentials:edit
+   # Or use VS Code
+   VISUAL="code --wait" bin/rails credentials:edit
+   ```
+
+   Add `api_token` under the existing `rams` section, or create the section
+   if needed. Keep edits containing a personal token local.
+
+   ```yaml
+   rams:
+     api_token: <your scoped token>
+   ```
+
+3. Run the draft sync in development. The connection key is `ucnature`
+   and the Quail Ridge reserve ID is `27`.
+
+   ```sh
+   bin/rails 'rams:sync[ucnature,27]'
+   ```
+
+   The task reads from the UC Nature RAMS API and writes records to your
+   local FAIR Station database. It reuses the seeded station by its RAMS
+   identifier. See the [RAMS runbook](docs/rams_sync.md) for import scope and
+   source archiving.
+
+Run `bin/rails -T` to list available tasks.
 
 ## Verify
 
-Run the same baseline used by `.github/workflows/ci.yml`:
+To run the same baseline used by `.github/workflows/ci.yml`, use:
 
 ```sh
 bin/ci
@@ -72,6 +145,10 @@ preparation, Minitest, and Zeitwerk's autoloading check. Dependency audits need
 network access. GitHub Actions runs it for pull requests and pushes to `main`;
 the separate `policy` check enforces the target branch and Conventional Commit
 titles.
+
+CI uses `bin/setup --skip-server` to prepare the environment without launching
+Rails. Run the same command if you need to prepare the database while Rails
+is already running.
 
 For focused checks:
 
@@ -95,55 +172,20 @@ check that `/assets/` requests succeed with no JavaScript errors.
 `/up` checks that Rails boots; it does **not** certify database connectivity,
 RAMS availability, or readiness of future integrations.
 
-## RAMS imports (draft)
-
-The development-only `bin/rails 'rams:sync[ucnature,27]'` command retrieves RAMS
-data and imports common research inputs. See the [runbook](docs/rams_sync.md)
-for credentials, local source archiving, and unresolved scope/identity decisions.
-This draft workflow is not yet approved for production use.
-
 ## Configuration and secrets
 
-- `config/database.yml` defines separate MySQL databases
-  (`fair_station_development`, `fair_station_test`) that belong exclusively to
-  FAIR Station. Never configure a RAMS database connection; eventual RAMS access
-  uses its API. Development and test read non-secret coordinates from the
-  environment; production reads its password from Rails credentials, never from
-  an environment variable.
-- `.ruby-version` and `Gemfile.lock` pin the toolchain and dependencies.
-  `config/environments/` holds environment-specific Rails settings.
-  `PORT`, `RAILS_MAX_THREADS`, `RAILS_LOG_LEVEL`, and the non-secret database
-  coordinates `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, and
-  `DATABASE_USERNAME` are non-secret operational settings.
-- **Application secrets live in Rails encrypted credentials.**
-  `config/credentials.yml.enc` already contains `secret_key_base`; production
-  reads it using `RAILS_MASTER_KEY`. The deployment therefore supplies only the
-  master key (set `RAILS_MASTER_KEY`, or mount `config/master.key` read-only).
-  Do not add `SECRET_KEY_BASE` or integration keys as separate environment
-  variables.
-- Edit shared credentials with `bin/rails credentials:edit`, or production-only
-  credentials with `bin/rails credentials:edit --environment production`. Commit
-  the `.enc` files; never commit `config/master.key` or
-  `config/credentials/*.key`. If no shared key exists, coordinate provisioning;
-  do not silently replace shared credentials.
-- **Error reporting is Honeybadger**, configured in `config/honeybadger.yml`. Its
-  API key is an application secret: it is stored in Rails encrypted credentials
-  as `honeybadger_api_key`, not in an environment variable. Development and test
-  use Honeybadger's null backend, so no report leaves a local process. If the key
-  is absent, production logs `API key is missing` and drops notices instead of
-  failing a request. Insights performance events are disabled; only exceptions
-  from deployed environments are reported.
-- Future RAMS, Zotero, ORCID, and managed-database credentials belong in the same
-  encrypted store under namespaced keys, read with
-  `Rails.application.credentials.dig(...)`. This keeps one runtime secret instead
-  of spreading access across environment variables and provider-specific stores.
-- `RELEASE_PLEASE_TOKEN` is a GitHub Actions secret for release automation, not
-  an application secret; it does not change the runtime master-key requirement.
-  Do not put it in Rails credentials: the release workflow must not receive the
-  production master key.
-- `.gitignore` excludes master/credential keys, `.env*`, local databases, logs,
-  caches, and compiled assets. `.env` files are **not automatically loaded**.
-  Filter sensitive parameters in `config/initializers/filter_parameter_logging.rb`.
+- **Database settings.** [`config/database.yml`](config/database.yml) defines
+  separate FAIR Station databases for development and test. Local overrides
+  come from the shell environment. Production reads `database.password` from
+  Rails credentials. RAMS access is through its API.
+- **Rails credentials.** Keep `secret_key_base` and integration secrets in
+  Rails encrypted credentials. Production requires the matching key via
+  `RAILS_MASTER_KEY` or a read-only `config/master.key` mount. Keep master keys
+  and personal tokens out of commits. See [RAMS setup](#configure-and-run-the-rams-import)
+  for credential editing and [`config/honeybadger.yml`](config/honeybadger.yml)
+  for error reporting.
+- **Release secrets.** Release Please uses `RELEASE_APP_PRIVATE_KEY` from GitHub
+  Actions. See [GitHub setup](docs/github_setup.md#release-token).
 
 ## Workflow and releases
 
@@ -153,14 +195,15 @@ it to publish the GitHub release and tag. There is no separate integration branc
 
 - [Git conventions](docs/git_conventions.md): commit, branch, PR, and release rules.
 - [GitHub setup](docs/github_setup.md): protections, release token, and release steps.
-- [Architecture decisions](docs/architecture_decisions.md): stack and branch decisions.
 
-AWS deployment is deferred. There is no production container or deployed
-environment; publishing a release currently changes no runtime. The build and
-deploy design is recorded in the deferred section of the architecture decisions.
+The repo defines the [production image build](Dockerfile). AWS deployment is
+deferred, so publishing a release currently changes no runtime. See the
+[deployment plan](docs/architecture_decisions.md#deferred-build-and-deployment).
 
 ## Contributor guidance
 
 Read [AGENTS.md](AGENTS.md) for the short working entrypoint and
 [Rails guidelines](docs/rails_guidelines.md) for Rails responsibilities, migrations,
 testing, authorization boundaries, and external-source provenance.
+See [architecture decisions](docs/architecture_decisions.md) for the reasoning
+behind the stack, external-source boundaries, and AWS plan.
