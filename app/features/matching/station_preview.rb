@@ -20,7 +20,7 @@ module Matching
     private
 
     def candidate_for(work)
-      evidence = @evidence.for_work(title: work[:title], abstract: work[:abstract])
+      evidence = @evidence.for_work(**work.fetch(:fields) { work.slice(:title, :abstract) })
       return if evidence.empty?
 
       Lead.new(id: work.fetch(:id), doi: work[:doi], title: work[:title].presence || "Untitled",
