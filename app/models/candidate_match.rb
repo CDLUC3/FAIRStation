@@ -15,6 +15,15 @@ class CandidateMatch < ApplicationRecord
     update!(review_status: status, review_note: note, reviewed_score: score, reviewed_evidence: evidence, reviewed_at: Time.current)
   end
 
+  def review_evidence
+    evidence.is_a?(Hash) ? evidence.except("sources") : evidence
+  end
+
+  def review_version
+    Digest::SHA256.hexdigest([ id, station_id, score, review_evidence, output.title, output.url, output.doi,
+      research_activity_id, research_activity&.title ].to_json)
+  end
+
   private
 
   def research_activity_belongs_to_station
