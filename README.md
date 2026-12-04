@@ -127,8 +127,8 @@ and works without RAMS credentials.
 
    The task reads from the UC Nature RAMS API and writes records to your
    local FAIR Station database. It reuses the seeded station by its RAMS
-   identifier. See the [RAMS runbook](docs/rams_sync.md) for import scope and
-   source archiving.
+   identifier. See [Source imports](docs/source_imports.md) for import scope,
+   troubleshooting, and source archives.
 
 Run `bin/rails -T` to list available tasks.
 
