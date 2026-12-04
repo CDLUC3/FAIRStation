@@ -27,31 +27,10 @@ installation to find the local record. If a project visits two reserves, importi
 the second reserve adds a station link to the same activity. Existing station
 metadata stays intact. Reruns refresh mapped fields and reassign project roles
 when RAMS reports a change. The imported-record count includes existing records
-processed in that run.
+processed in that run. A conflicting ORCID rolls back the import.
 
-## Troubleshoot the RAMS sync
-
-- **The import stopped.** Check that the token can read every project linked to
-  a visit at the selected reserve. Missing or inaccessible projects, network
-  errors, and inconsistent pagination stop the pull before database writes.
-  Conflicting ORCID assertions roll back the import. A reserve without visits
-  can complete successfully with no projects. If the task exits with HTTP 429
-  and a `Retry-After` delay, wait that long before rerunning.
-- **Find the source archive.** The task prints the path under
-  `tmp/source-imports/run-*`. It contains `snapshot.json` and `retrieval.json`.
-  The snapshot collects responses fetched across multiple requests. Rails
-  writes the archive before starting the database transaction and removes it
-  on a caught failure. A crash can leave the files behind. Keep source archives
-  out of Git.
-- **Check whether a run committed.** An `ImportRun` receipt commits with the
-  imported records. It records the source, reserve, sync timestamps, archive
-  paths, and checksums. Source identifiers link imported records to the receipt.
-  A failed import leaves the last successful time intact. Check that time for
-  Quail Ridge from the project root.
-
-  ```sh
-  bin/rails runner '
-    source = { source_system: "rams", source_instance: "ucnature" }
-    puts ImportRun.last_successful_sync(source: source, station_external_id: 27) || "No successful sync"
-  '
-  ```
+**On success**, the task prints the local archive path under
+`tmp/source-imports/run-*`. An `ImportRun` receipt commits with the imported
+records and records the source, reserve, sync timestamps, archive paths, and
+checksums. Source identifiers link the records to that receipt. A failed import
+leaves the last successful sync time intact.
