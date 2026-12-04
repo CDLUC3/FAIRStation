@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.0](https://github.com/CDLUC3/FAIRStation/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+
+### Features
+
+* **rams:** pace requests and retry rate limits ([#113](https://github.com/CDLUC3/FAIRStation/issues/113)) ([3d5a81e](https://github.com/CDLUC3/FAIRStation/commit/3d5a81e66337d29f57c25c5e637e84f763a8bd19))
+
+
+### Documentation
+
+* streamline local development setup ([#112](https://github.com/CDLUC3/FAIRStation/issues/112)) ([dcb0f41](https://github.com/CDLUC3/FAIRStation/commit/dcb0f41e28cc8f6a02a154406a982d14985f4d67))
+
+
+### Miscellaneous
+
+* **deps:** update Rack to 3.2.9 ([#114](https://github.com/CDLUC3/FAIRStation/issues/114)) ([326d142](https://github.com/CDLUC3/FAIRStation/commit/326d142ec21fc2bc64c962db062c74ef67737c18))
+
 ## [1.1.0](https://github.com/CDLUC3/FAIRStation/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
