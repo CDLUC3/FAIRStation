@@ -39,7 +39,7 @@ module Imports
       return unless title && title == normalized_title(output.title)
 
       zotero_identities = output.source_identifiers.where(source_system: "zotero")
-      return unless zotero_identities.exists?
+      return unless zotero_identities.exists? || output.source_identifiers.exists?(source_system: %w[openalex datacite])
       return if zotero_identities.exists?(source_instance: @group_id)
 
       output

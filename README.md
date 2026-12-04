@@ -86,3 +86,26 @@ IDs are local FAIR Station primary keys. HTTP Basic prompts for the manager's
 login and password. Restart after provisioning or revoking a grant. The pilot
 requires TLS and an operator who verifies reserve assignments. Institutional
 SSO and its account lifecycle remain deployment decisions.
+
+### Confirmed Zotero exports
+
+A manager confirmation creates a durable export in the review transaction.
+Delivery then uses the station identity in `config/zotero_libraries.yml`.
+Provision a group-specific Zotero API key with read and write access in Rails
+encrypted credentials. For the Quail Ridge configuration the shape is:
+
+```yaml
+zotero_exports:
+  quail_ridge:
+    group_id: "323576"
+    api_key: "group-scoped key"
+```
+
+Restart after changing credentials. Check outstanding deliveries with
+`bin/rails runner 'pp ZoteroExport.where.not(status: "delivered").pluck(:id, :status, :last_error)'`.
+Retry an export with `bin/rails 'zotero:deliver[export_id]'`. Each attempt reads
+the group's top-level items before any write and conditions creation on the
+observed library version. Keep the FAIR Station export identifier in the item's
+Extra field so a lost acknowledgement can be reconciled. Resolve competing DOI
+claims or changed destinations before retrying. Existing seed confirmations
+do not enqueue exports.

@@ -14,14 +14,22 @@ class CandidateReviewsController < ApplicationController
     match = @station.candidate_matches.find(params[:id])
     status = { "confirm" => "confirmed", "dismiss" => "rejected" }[params[:decision]]
     return head :unprocessable_entity unless status
-    match.with_lock do
-      return render plain: "This candidate changed. Reload the queue to review it.", status: :conflict unless current_review?(match)
-      match.record_review!(status:, score: match.score, evidence: match.review_evidence, note: "Reviewed by #{@manager}")
-    end
-    redirect_to station_candidate_reviews_path(@station), status: :see_other
+    return render plain: "This candidate changed. Reload the queue to review it.", status: :conflict unless record_decision(match, status)
+    Exports::DeliverZotero.new(match.zotero_export).call if status == "confirmed"
+    notice = match.zotero_export&.status == "failed" ? "Confirmed. Zotero delivery needs attention." : "Review saved."
+    redirect_to station_candidate_reviews_path(@station), status: :see_other, notice:
   end
 
   private
+
+  def record_decision(match, status)
+    match.with_lock do
+      next false unless current_review?(match)
+      match.record_review!(status:, score: match.score, evidence: match.review_evidence, note: "Reviewed by #{@manager}")
+      match.create_zotero_export! if status == "confirmed"
+      true
+    end
+  end
 
   def current_review?(match)
     match.review_status == "pending" && CandidateMatch.signed_id_verifier.verified(params[:snapshot], purpose: :candidate_review) == match.review_version

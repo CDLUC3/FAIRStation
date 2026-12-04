@@ -1,4 +1,5 @@
 class CandidateMatch < ApplicationRecord
+  has_one :zotero_export, dependent: :destroy
   belongs_to :station
   belongs_to :research_activity, optional: true
   belongs_to :output
