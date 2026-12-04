@@ -16,7 +16,9 @@ module Matching
       doi_owner = Output.lock.find_by(doi: @doi) if @doi
       return resolve_identified!(identity, doi_owner) if identity
 
-      doi_owner || create_output!(retrieved_at)
+      output = doi_owner || Output.create!(kind: "other", title: @title, doi: @doi, url: "https://openalex.org/#{@id}", retrieved_at:)
+      output.source_identifiers.create!(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE, external_id: @id)
+      output
     end
 
     private
@@ -32,12 +34,6 @@ module Matching
       return if @doi && output.doi && @doi != output.doi
 
       output.update!(doi: @doi) if @doi && output.doi.nil?
-      output
-    end
-
-    def create_output!(retrieved_at)
-      output = Output.create!(kind: "other", title: @title, doi: @doi, url: "https://openalex.org/#{@id}", retrieved_at:)
-      output.source_identifiers.create!(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE, external_id: @id)
       output
     end
   end

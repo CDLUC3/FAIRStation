@@ -63,3 +63,8 @@ Seed first so the match run can reuse the curated outputs by DOI. If OpenAlex
 owns the DOI before Zotero imports it, the Zotero importer can create a separate
 output without a DOI. Reconciling existing identities across the providers needs
 its own follow-up.
+
+Run `bin/rails 'matching:save_datacite[station_id,context|context,exclusion|exclusion,optional search name]'`
+to search the public DataCite DOI index. Like the OpenAlex save task, this examines
+the first 100 hits and reports the total available. Only strong title or description
+evidence creates leads. A later search never deletes leads absent from its page.

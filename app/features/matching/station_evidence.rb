@@ -9,8 +9,7 @@ module Matching
       @matcher = matcher
     end
 
-    def for_work(title:, abstract:)
-      fields = { title: title.to_s.squish, abstract: abstract.to_s.squish }
+    def for_work(**fields)
       station = find_evidence(fields, [ @name ], signal: :station_name, weight: 3)
       return [] unless station
 
@@ -22,7 +21,7 @@ module Matching
     private
 
     def find_evidence(fields, terms, signal:, weight:)
-      fields.each do |field, value|
+      fields.flat_map { |field, values| Array(values).map { |value| [ field, value.to_s.squish ] } }.each do |field, value|
         terms.each do |term|
           match = @matcher.match(value, term)
           return Evidence.new(signal:, field:, term:, excerpt: excerpt(value, match), weight:) if match
