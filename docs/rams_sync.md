@@ -36,8 +36,15 @@ totals or only newly created records.
 
 `Imports::Rams::Snapshot` is a collected set of API responses, not an atomic point-in-time
 snapshot. Offset pagination cannot detect every equal-count source change.
-Network errors and invalid/inconsistent pagination stop the pull. There are no
-automatic retries or incremental watermarks.
+Each sync starts requests at least 250 milliseconds apart (up to 240 per minute).
+Overlapping syncs share the RAMS quota but pace their requests independently.
+On HTTP 429, the client retries the same request up to twice when the server sends
+a usable `Retry-After`. It waits for the longer delay if RAMS also sends a
+usable `RateLimit-Reset`. Each wait is limited to two minutes.
+Persistent throttling, a missing or unusable delay, and a delay over two minutes
+stop the pull before it writes any records.
+Network errors and invalid or inconsistent pagination stop the pull. Each new
+run starts the fetch from the beginning.
 
 Before database writes, `Imports::SourceArchive` saves the retrieved collections
 and their source URL, identity namespace, selected reserve, and retrieval time

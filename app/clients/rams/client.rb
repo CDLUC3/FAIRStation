@@ -1,9 +1,14 @@
 require "faraday"
 require "json"
+require "time"
 
 module Rams
   # Read-only RAMS transport. Never follows redirects with the bearer token.
   class Client
+    MIN_REQUEST_INTERVAL = 0.25
+    MAX_RATE_LIMIT_RETRIES = 2
+    MAX_RETRY_DELAY = 120
+
     def initialize(token:, base_url:, adapter: Faraday.default_adapter)
       raise Error, "RAMS token is missing" if token.blank?
       @connection = Faraday.new(url: base_url,
@@ -43,13 +48,56 @@ module Rams
     end
 
     def get(path, **query)
-      response = @connection.get(path, query)
+      response = get_with_retries(path, query)
       verify_response!(response, path)
       JSON.parse(response.body)
     rescue JSON::ParserError
       raise Error, "Invalid RAMS JSON for #{path}"
     rescue Faraday::TimeoutError, Faraday::ConnectionFailed, Faraday::SSLError
       raise Error, "RAMS connection failed for #{path}; full run stopped"
+    end
+
+    def get_with_retries(path, query)
+      response = paced_get(path, query)
+      MAX_RATE_LIMIT_RETRIES.times do
+        delay = rate_limit_wait(response)
+        break unless delay
+
+        sleep(delay)
+        response = paced_get(path, query)
+      end
+      response
+    end
+
+    def rate_limit_wait(response)
+      return unless response.status == 429
+      delay = retry_delay(response["Retry-After"])
+      return unless delay
+
+      wait = [ delay, retry_delay(response["RateLimit-Reset"]) ].compact.max
+      wait if wait <= MAX_RETRY_DELAY
+    end
+
+    def paced_get(path, query)
+      if @next_request_at
+        remaining = @next_request_at - monotonic_time
+        sleep(remaining) if remaining.positive?
+      end
+      @next_request_at = monotonic_time + MIN_REQUEST_INTERVAL
+      @connection.get(path, query)
+    end
+
+    def monotonic_time
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
+    def retry_delay(header)
+      value = header.to_s.strip
+      return value.to_i if value.match?(/\A\d+\z/)
+
+      [ (Time.httpdate(value) - Time.now).ceil, 0 ].max
+    rescue ArgumentError
+      nil
     end
 
     def verify_response!(response, path)

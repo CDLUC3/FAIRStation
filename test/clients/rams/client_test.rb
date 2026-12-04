@@ -52,8 +52,8 @@ class Rams::ClientTest < ActiveSupport::TestCase
     end
   end
 
-  test "does not follow redirects or treat auth and rate limit failures as empty collections" do
-    [ 302, 401, 429, 500 ].each do |status|
+  test "does not retry redirects, auth failures or server errors" do
+    [ 302, 401, 500 ].each do |status|
       client = client_for([ [ status, { "Retry-After" => "60", "Location" => "https://elsewhere.example/" }, "private response" ] ], resource: "reserves")
       error = assert_raises(Rams::Error) { client.collection("reserves") }
       assert_includes error.message, "HTTP #{status}"
