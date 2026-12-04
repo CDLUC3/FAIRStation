@@ -28,3 +28,15 @@ Local development and tests work without integration credentials. Run `bin/rails
 - [Source imports](docs/source_imports.md) covers optional local data, Zotero, and RAMS access and sync.
 - [Rails guidelines](docs/rails_guidelines.md) and [architecture decisions](docs/architecture_decisions.md) describe the application and its design.
 - [Git conventions](docs/git_conventions.md) and [GitHub setup](docs/github_setup.md) cover pull requests and releases.
+
+## Preview output matches
+
+```sh
+bin/rails 'matching:preview[Quail Ridge,Napa|Berryessa|Quail Ridge Reserve|Quail Ridge Ecological Reserve|Quail Ridge Natural Reserve|QuRiNet,golf|Quail Ridge Press|Quail Ridge Books|medical investors]'
+```
+
+Supply the station name and optional pipe-separated context and exclusion terms.
+The preview ranks the first 100 OpenAlex title or abstract search hits using text
+it can show as evidence. It reports how many hits it examined and saves no records.
+It can make a small anonymous search or use the optional `openalex.api_key` in
+Rails encrypted credentials.

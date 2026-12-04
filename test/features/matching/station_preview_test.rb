@@ -1,0 +1,68 @@
+require "test_helper"
+
+class Matching::StationPreviewTest < ActiveSupport::TestCase
+  setup do
+    @stubs = Faraday::Adapter::Test::Stubs.new
+    @client = OpenAlex::Client.new(adapter: [ :test, @stubs ])
+  end
+
+  test "ranks a reserve mention above a namesake and skips hits without visible evidence" do
+    stub_search({ count: 3 }, [
+      { id: "W2", display_name: "Quail Ridge Golf Course", abstract_inverted_index: nil },
+      { id: "W3", display_name: "Quail Ridgeview" },
+      { id: "W1", display_name: "Wildfire and ticks", doi: "https://doi.org/10.123/example",
+        abstract_inverted_index: { "Napa" => [ 4 ], "Ridge" => [ 2 ], "at" => [ 0 ], "Reserve," => [ 3 ], "Quail" => [ 1 ] } }
+    ])
+
+    result = preview.call
+
+    assert_equal [ 3, 3 ], [ result.examined, result.total ]
+    assert_equal [ [ "W1", 5 ], [ "W2", -1 ] ], result.candidates.map { |candidate| [ candidate.id, candidate.score ] }
+    evidence = result.candidates.first.evidence.first
+    assert_equal [ :station_name, :abstract, "at Quail Ridge Reserve, Napa" ], [ evidence.signal, evidence.field, evidence.excerpt ]
+    assert_equal :title, result.candidates.last.evidence.last.field
+    @stubs.verify_stubbed_calls
+  end
+
+  test "reports a result set larger than the first page" do
+    works = (1..100).map { |id| { id: "W#{id}", display_name: "Quail Ridge study #{id}" } }
+    stub_search({ count: 101 }, works)
+
+    result = preview.call
+
+    assert_equal [ 100, 101 ], [ result.examined, result.total ]
+  end
+
+  test "rejects incomplete search results" do
+    stub_search({ count: 1, timed_out: true }, [])
+
+    assert_match(/partial results/, assert_raises(OpenAlex::Client::Error) { preview.call }.message)
+  end
+
+  test "reports a rate limit without exposing the API key" do
+    @client = OpenAlex::Client.new(api_key: "example-key", adapter: [ :test, @stubs ])
+    @stubs.get("/works") do |env|
+      assert_equal "example-key", env.params["api_key"]
+      [ 429, {}, "" ]
+    end
+
+    message = assert_raises(OpenAlex::Client::Error) { preview.call }.message
+    assert_match(/HTTP 429/, message)
+    refute_includes message, "example-key"
+  end
+
+  private
+
+  def preview
+    Matching::StationPreview.new(client: @client, name: "Quail Ridge", context: [ "Napa" ], exclusions: [ "golf course" ])
+  end
+
+  def stub_search(meta, works)
+    @stubs.get("/works") do |env|
+      assert_equal '"Quail Ridge"', env.params["search.title_and_abstract"]
+      assert_equal "100", env.params["per_page"]
+      assert_nil env.params["api_key"]
+      [ 200, {}, { meta:, results: works }.to_json ]
+    end
+  end
+end
