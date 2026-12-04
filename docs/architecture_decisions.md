@@ -8,7 +8,7 @@ issue [#31](https://github.com/CDLUC3/FAIRStation/issues/31).
 Server-rendered Rails keeps the application and frontend in one build and
 runtime. Development, test, and CI use MySQL to exercise the same SQL behavior
 we expect from the planned RDS deployment. See the
-[README](../README.md#application-baseline) for the stack and setup.
+[quickstart](../README.md#quickstart) for local setup.
 
 ## External sources
 

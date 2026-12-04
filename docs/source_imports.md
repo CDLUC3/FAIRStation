@@ -1,10 +1,69 @@
 # Source imports
 
+Start the app with the [local quickstart](../README.md#quickstart), then run
+these optional tasks from the repository root with MySQL running.
+
+## Seed the station and import Zotero items
+
+On a fresh database, `db:prepare` loads the [built-in seed](../db/seeds.rb). Run
+`db:seed` directly if the database was already initialized and the Quail Ridge
+station is missing. The seed adds Quail Ridge Reserve and its RAMS identifier,
+reserve `27`. Both imports use that station record.
+
+```sh
+bin/rails db:seed
+bin/rails zotero:seed
+```
+
+`zotero:seed` fetches the public Quail Ridge library, prints how many items it
+processed, and reports the local source archive path. It needs network access
+and works without RAMS credentials.
+
+## Configure and run the RAMS import
+
+1. Get a scoped UC Nature RAMS API token with access to the visit-linked
+   Quail Ridge projects. To edit the shared encrypted credentials, get the
+   matching Rails master key from the team's shared password vault and save it
+   to `config/master.key`. If Rails reports a decryption error, check that the
+   key matches `config/credentials.yml.enc` for this checkout. An exported
+   `RAILS_MASTER_KEY` takes precedence over the file.
+
+2. If the credentials already contain a suitable token, go to step 3. Otherwise,
+   open them with a terminal editor, or use VS Code if its `code` command is
+   on your PATH. Save and close the file to let Rails re-encrypt it.
+
+   ```sh
+   VISUAL=vi bin/rails credentials:edit
+   # Or use VS Code
+   VISUAL="code --wait" bin/rails credentials:edit
+   ```
+
+   Add `api_token` under the existing `rams` section, or create the section
+   if needed. Git ignores `config/master.key`. Saving the edit changes the tracked
+   encrypted file, `config/credentials.yml.enc`. If you use a personal token,
+   leave that change out of commits.
+
+   ```yaml
+   rams:
+     api_token: <your scoped token>
+   ```
+
+3. Run the draft sync in development. The connection key is `ucnature`
+   and the Quail Ridge reserve ID is `27`.
+
+   ```sh
+   bin/rails 'rams:sync[ucnature,27]'
+   ```
+
+   The task reads from the UC Nature RAMS API and writes records to your
+   local FAIR Station database. It reuses the seeded station by its RAMS
+   identifier.
+
+## How the RAMS sync works
+
 FAIR Station imports research activity one reserve at a time. A visit at the
 selected reserve brings the RAMS project into scope. The project's team
-memberships supply its people and their roles. See the
-[README](../README.md#configure-and-run-the-rams-import) to configure credentials
-and run the development sync.
+memberships supply its people and their roles.
 
 ```mermaid
 flowchart TD
