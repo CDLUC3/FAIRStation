@@ -49,8 +49,11 @@ module OpenAlex
     end
 
     def complete_page?(works, total)
-      total.is_a?(Integer) && total >= 0 && works.is_a?(Array) &&
-        works.size == [ total, PAGE_SIZE ].min && works.all? { |work| work.is_a?(Hash) && work["id"].present? }
+      return false unless total.is_a?(Integer) && total >= 0
+      return false unless works.is_a?(Array)
+      return false unless works.size == [ total, PAGE_SIZE ].min
+
+      works.all? { |work| work.is_a?(Hash) && work["id"].present? }
     end
 
     def normalize_work(work)
