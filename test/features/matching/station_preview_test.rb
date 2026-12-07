@@ -24,6 +24,17 @@ class Matching::StationPreviewTest < ActiveSupport::TestCase
     @stubs.verify_stubbed_calls
   end
 
+  test "ranks the same evidence differently with a custom scorer" do
+    stub_search({ count: 2 }, [
+      { id: "W1", display_name: "Quail Ridge" },
+      { id: "W2", display_name: "Quail Ridge golf course in Napa" }
+    ])
+    scorer = Matching::StationScorer.new(exclusion: -1)
+
+    assert_equal %w[W1 W2], preview.call.candidates.map(&:id)
+    assert_equal %w[W2 W1], preview(scorer:).call.candidates.map(&:id)
+  end
+
   test "reports a result set larger than the first page" do
     works = (1..100).map { |id| { id: "W#{id}", display_name: "Quail Ridge study #{id}" } }
     stub_search({ count: 101 }, works)
@@ -53,8 +64,8 @@ class Matching::StationPreviewTest < ActiveSupport::TestCase
 
   private
 
-  def preview
-    Matching::StationPreview.new(client: @client, name: "Quail Ridge", context: [ "Napa" ], exclusions: [ "golf course" ])
+  def preview(**options)
+    Matching::StationPreview.new(client: @client, name: "Quail Ridge", context: [ "Napa" ], exclusions: [ "golf course" ], **options)
   end
 
   def stub_search(meta, works)

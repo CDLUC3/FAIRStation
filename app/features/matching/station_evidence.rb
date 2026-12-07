@@ -1,6 +1,6 @@
 module Matching
   class StationEvidence
-    Evidence = Data.define(:signal, :field, :term, :excerpt, :weight)
+    Evidence = Data.define(:signal, :field, :term, :excerpt)
 
     def initialize(name:, context:, exclusions:, matcher: LiteralPhraseMatcher.new)
       @name = name
@@ -11,21 +11,21 @@ module Matching
 
     def for_work(title:, abstract:)
       fields = { title: title.to_s.squish, abstract: abstract.to_s.squish }
-      station = find_evidence(fields, [ @name ], signal: :station_name, weight: 3)
+      station = find_evidence(fields, [ @name ], signal: :station_name)
       return [] unless station
 
       [ station,
-        find_evidence(fields, @context, signal: :context, weight: 2),
-        find_evidence(fields, @exclusions, signal: :exclusion, weight: -4) ].compact
+        find_evidence(fields, @context, signal: :context),
+        find_evidence(fields, @exclusions, signal: :exclusion) ].compact
     end
 
     private
 
-    def find_evidence(fields, terms, signal:, weight:)
+    def find_evidence(fields, terms, signal:)
       fields.each do |field, value|
         terms.each do |term|
           match = @matcher.match(value, term)
-          return Evidence.new(signal:, field:, term:, excerpt: excerpt(value, match), weight:) if match
+          return Evidence.new(signal:, field:, term:, excerpt: excerpt(value, match)) if match
         end
       end
       nil

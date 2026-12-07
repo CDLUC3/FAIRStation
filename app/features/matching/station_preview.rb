@@ -1,12 +1,11 @@
 module Matching
   class StationPreview
-    Candidate = Data.define(:id, :doi, :title, :year, :evidence) do
-      def score = evidence.sum(&:weight)
-    end
+    Candidate = Data.define(:id, :doi, :title, :year, :evidence, :score)
     Result = Data.define(:candidates, :examined, :total)
 
-    def initialize(client:, name:, context: [], exclusions: [])
+    def initialize(client:, name:, context: [], exclusions: [], scorer: StationScorer.new)
       @client = client
+      @scorer = scorer
       @name = name.squish
       raise ArgumentError, "Use a station name without double quotes" if @name.empty? || @name.include?('"')
 
@@ -27,7 +26,7 @@ module Matching
       return if evidence.empty?
 
       Candidate.new(id: work.fetch(:id), doi: work[:doi], title: work[:title].presence || "Untitled",
-        year: work[:year], evidence:)
+        year: work[:year], evidence:, score: @scorer.score(evidence.map(&:signal)))
     end
 
     def clean_terms(terms)

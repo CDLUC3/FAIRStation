@@ -4,7 +4,8 @@ namespace :matching do
     abort "Usage: bin/rails 'matching:preview[station name,context|context,exclusion|exclusion]'" if args[:station_name].blank?
 
     client = OpenAlex::Client.new(api_key: Rails.application.credentials.dig(:openalex, :api_key))
-    preview = Matching::StationPreview.new(client:, name: args[:station_name],
+    scorer = Matching::StationScorer.new
+    preview = Matching::StationPreview.new(client:, scorer:, name: args[:station_name],
       context: args[:context].to_s.split("|"), exclusions: args[:exclusions].to_s.split("|"))
     result = preview.call
 
@@ -14,7 +15,7 @@ namespace :matching do
       puts "\n[#{candidate.score}] #{candidate.title}#{" (#{candidate.year})" if candidate.year}"
       puts "  #{[ candidate.id, candidate.doi ].compact.join(' | ')}"
       candidate.evidence.each do |evidence|
-        puts "  #{evidence.signal.to_s.humanize} in #{evidence.field} (#{format('%+d', evidence.weight)}) — #{evidence.excerpt}"
+        puts "  #{evidence.signal.to_s.humanize} in #{evidence.field} (#{format('%+d', scorer.weight_for(evidence.signal))}) — #{evidence.excerpt}"
       end
     end
   rescue OpenAlex::Client::Error, ArgumentError => error
