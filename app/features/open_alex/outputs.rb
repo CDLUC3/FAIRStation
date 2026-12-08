@@ -1,8 +1,5 @@
 module OpenAlex
   class Outputs
-    SOURCE_SYSTEM = "openalex"
-    SOURCE_INSTANCE = "api.openalex.org"
-
     def initialize(candidate)
       @id = candidate.id.to_s[%r{\A(?:https://openalex\.org/)?(W\d+)\z}i, 1]&.upcase
       @doi = Output.normalize_value_for(:doi, candidate.doi)
@@ -22,7 +19,7 @@ module OpenAlex
     private
 
     def find_identity
-      SourceIdentifier.lock.find_by(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE,
+      SourceIdentifier.lock.find_by(source_system: "openalex", source_instance: "api.openalex.org",
         record_type: "Output", external_id: @id)
     end
 
@@ -37,7 +34,7 @@ module OpenAlex
 
     def create_output!(retrieved_at)
       output = Output.create!(kind: "other", title: @title, doi: @doi, url: "https://openalex.org/#{@id}", retrieved_at:)
-      output.source_identifiers.create!(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE, external_id: @id)
+      output.source_identifiers.create!(source_system: "openalex", source_instance: "api.openalex.org", external_id: @id)
       output
     end
   end

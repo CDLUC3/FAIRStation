@@ -47,11 +47,11 @@ module Matching
 
     def refreshable?(match)
       match.review_status == "pending" && match.evidence.is_a?(Hash) &&
-        match.evidence["source_system"] == OpenAlex::Outputs::SOURCE_SYSTEM
+        match.evidence["source_system"] == "openalex"
     end
 
     def evidence_for(candidate, retrieved_at)
-      { source_system: OpenAlex::Outputs::SOURCE_SYSTEM, source_instance: OpenAlex::Outputs::SOURCE_INSTANCE,
+      { source_system: "openalex", source_instance: "api.openalex.org",
         source_id: candidate.id, retrieved_at: retrieved_at.iso8601, search_name: @search_name,
         publication_year: candidate.year, signals: candidate.evidence.map(&:to_h) }
     end
