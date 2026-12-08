@@ -31,8 +31,8 @@ namespace :matching do
 
       station = Station.find(args[:station_id])
       client = provider == "DataCite" ? DataCite::Client.new : OpenAlex::Client.new(api_key: Rails.application.credentials.dig(:openalex, :api_key))
-      resolver = provider == "DataCite" ? Matching::DataCiteOutputResolver : OpenAlex::Outputs
-      result = Matching::SaveStationLeads.new(station:, client:, resolver:, search_name: args[:search_name].presence || station.name,
+      outputs = provider == "DataCite" ? DataCite::Outputs : OpenAlex::Outputs
+      result = Matching::SaveStationLeads.new(station:, client:, outputs:, search_name: args[:search_name].presence || station.name,
         context: args[:context].split("|"), exclusions: args[:exclusions].to_s.split("|")).call
       puts "#{provider} save for #{station.name} (station #{station.id})"
       puts "Examined #{result.examined} of #{result.total} hits. Created #{result.created}, refreshed #{result.refreshed}, skipped #{result.skipped}."

@@ -16,7 +16,7 @@ class Matching::DataCiteDiscoveryTest < ActiveSupport::TestCase
       end
     end
     save = Matching::SaveStationLeads.new(station:, client: DataCite::Client.new(adapter: [ :test, stubs ]),
-      resolver: Matching::DataCiteOutputResolver, context: [ "Napa" ])
+      outputs: DataCite::Outputs, context: [ "Napa" ])
     2.times { assert_equal 1, save.call.refreshed }
     sources = match.reload.evidence.fetch("sources")
     assert_equal previous, sources.fetch("openalex")
