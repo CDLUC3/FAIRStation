@@ -17,6 +17,13 @@ class OpenAlex::OutputsTest < ActiveSupport::TestCase
     assert_equal "10.1234/later", output.reload.doi
   end
 
+  test "reuses a DOI owner when a later OpenAlex hit omits the DOI" do
+    existing = Output.create!(kind: "article", doi: "10.1234/seeded")
+
+    assert_equal existing, find_output("W1", doi: existing.doi)
+    assert_equal existing, find_output("W1")
+  end
+
   private
 
   def find_output(id, doi: nil)

@@ -16,7 +16,9 @@ module OpenAlex
       doi_owner = Output.lock.find_by(doi: @doi) if @doi
       return output_for_identity!(identity, doi_owner) if identity
 
-      doi_owner || create_output!(retrieved_at)
+      output = doi_owner || create_output!(retrieved_at)
+      output.source_identifiers.create!(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE, external_id: @id)
+      output
     end
 
     private
@@ -36,9 +38,7 @@ module OpenAlex
     end
 
     def create_output!(retrieved_at)
-      output = Output.create!(kind: "other", title: @title, doi: @doi, url: "https://openalex.org/#{@id}", retrieved_at:)
-      output.source_identifiers.create!(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE, external_id: @id)
-      output
+      Output.create!(kind: "other", title: @title, doi: @doi, url: "https://openalex.org/#{@id}", retrieved_at:)
     end
   end
 end
