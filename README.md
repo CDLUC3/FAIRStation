@@ -50,8 +50,10 @@ with the additional leads a reserve manager would have to review. Sample the
 unlisted leads for human review to estimate precision. Check for failed or
 truncated searches before interpreting low recall.
 
-It can make a small anonymous search or use the optional `openalex.api_key` in
-Rails encrypted credentials.
+Preview and save use `openalex.api_key` from Rails encrypted credentials when
+configured. OpenAlex may throttle anonymous searches during periods of high
+load. Both tasks retry HTTP 429 up to twice when OpenAlex requests a wait of
+30 seconds or less. For regular runs, configure a [free OpenAlex API key](https://openalex.org/rest-api).
 
 ## Save output leads for station review
 
