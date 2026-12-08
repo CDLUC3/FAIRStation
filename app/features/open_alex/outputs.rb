@@ -19,7 +19,7 @@ module OpenAlex
     private
 
     def find_identity
-      SourceIdentifier.lock.find_by(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE,
+      SourceIdentifier.lock.find_by(source_system: Source::SYSTEM, source_instance: Source::INSTANCE,
         record_type: "Output", external_id: @id)
     end
 
@@ -34,7 +34,7 @@ module OpenAlex
 
     def create_output!(retrieved_at)
       output = Output.create!(kind: "other", title: @title, doi: @doi, url: "https://openalex.org/#{@id}", retrieved_at:)
-      output.source_identifiers.create!(source_system: SOURCE_SYSTEM, source_instance: SOURCE_INSTANCE, external_id: @id)
+      output.source_identifiers.create!(source_system: Source::SYSTEM, source_instance: Source::INSTANCE, external_id: @id)
       output
     end
   end
