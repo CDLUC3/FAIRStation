@@ -18,13 +18,13 @@ module Matching
 
     def save_leads!(preview, retrieved_at)
       attempts = (attempts || 0) + 1
-      @station.with_lock { persist!(preview, retrieved_at) }
+      @station.with_lock { save_strong_leads!(preview, retrieved_at) }
     rescue ActiveRecord::Deadlocked, ActiveRecord::RecordNotUnique
       retry if attempts < 3
       raise
     end
 
-    def persist!(preview, retrieved_at)
+    def save_strong_leads!(preview, retrieved_at)
       seen = Set.new
       counts = preview.candidates.select(&:strong_lead?).filter_map do |candidate|
         save_candidate!(candidate, retrieved_at, seen)
@@ -34,7 +34,7 @@ module Matching
     end
 
     def save_candidate!(candidate, retrieved_at, seen)
-      output = OpenAlexOutputResolver.new(candidate).resolve!(retrieved_at:)
+      output = OpenAlex::Outputs.new(candidate).find_or_create!(retrieved_at:)
       return unless output && seen.add?(output.id)
 
       match = @station.candidate_matches.lock.find_or_initialize_by(output:)
@@ -47,11 +47,11 @@ module Matching
 
     def refreshable?(match)
       match.review_status == "pending" && match.evidence.is_a?(Hash) &&
-        match.evidence["source_system"] == OpenAlexOutputResolver::SOURCE_SYSTEM
+        match.evidence["source_system"] == OpenAlex::SOURCE_SYSTEM
     end
 
     def evidence_for(candidate, retrieved_at)
-      { source_system: OpenAlexOutputResolver::SOURCE_SYSTEM, source_instance: OpenAlexOutputResolver::SOURCE_INSTANCE,
+      { source_system: OpenAlex::SOURCE_SYSTEM, source_instance: OpenAlex::SOURCE_INSTANCE,
         source_id: candidate.id, retrieved_at: retrieved_at.iso8601, search_name: @search_name,
         publication_year: candidate.year, signals: candidate.evidence.map(&:to_h) }
     end

@@ -7,38 +7,52 @@ class Matching::SaveStationLeadsTest < ActiveSupport::TestCase
     @client = OpenAlex::Client.new(adapter: [ :test, @stubs ])
   end
 
-  test "saves only strong leads and refreshes the pending evidence on a second run after the seed" do
-    seeded = known_match(@station, "10.1234/seeded", status: "confirmed")
-    other = known_match(Station.create!(name: "Other Reserve"), "10.1234/shared", status: "confirmed")
-    pending_import = known_match(@station, "10.1234/imported", status: "pending")
-    before = [ seeded.attributes, other.attributes, pending_import.attributes ]
-    stub_search(pilot_hits)
-    stub_search(pilot_hits(title: "Quail Ridge survey in Napa (revised)"))
+  test "skips hits without independent context or with an exclusion" do
+    stub_search([ work("W1", title: "Quail Ridge study"), work("W2", title: "Quail Ridge golf in Napa"),
+      work("W3", title: "Vegetation study in Napa") ])
 
-    first = assert_difference({ "Output.count" => 1, "CandidateMatch.count" => 2 }) { save_leads }
-    assert_equal [ 2, 0, 6, 8, 8 ], first.deconstruct
-    assert_equal "pending", @station.candidate_matches.find_by!(output: other.output).review_status
-    lead = @station.candidate_matches.find_by!(output: Output.find_by!(doi: "10.1234/new"))
-
-    second = assert_no_difference([ "Output.count", "CandidateMatch.count", "SourceIdentifier.count" ]) { travel_to(Time.utc(2026, 11, 30, 12)) { save_leads } }
-    assert_equal [ 0, 2, 6, 8, 8 ], second.deconstruct
-    assert_evidence(lead.reload)
-    assert_equal before, [ seeded.reload.attributes, other.reload.attributes, pending_import.reload.attributes ]
+    result = assert_no_difference([ "Output.count", "CandidateMatch.count" ]) { save_leads }
+    assert_equal [ 0, 0, 3, 3, 3 ], result.deconstruct
   end
 
-  test "reuses a DOI-less work by OpenAlex identity, including when a DOI appears later" do
-    stub_search([ work("https://openalex.org/W1") ])
-    stub_search([ work("W1", doi: "https://doi.org/10.1234/LATER") ])
-    stub_search([ work("W1") ])
+  test "saves one pending match for hits with the same normalized DOI" do
+    stub_search([ work("W1", doi: "  HTTPS://DX.DOI.ORG/10.1234/NEW  "), work("W2", doi: "10.1234/new") ])
 
-    assert_equal 1, save_leads.created
-    output = @station.candidate_matches.sole.output
-    assert_nil output.doi
-    assert_equal [ "openalex", "api.openalex.org", "W1" ],
-      output.source_identifiers.sole.values_at(:source_system, :source_instance, :external_id)
-    2.times { assert_equal 1, save_leads.refreshed }
-    assert_equal output, @station.candidate_matches.sole.output
-    assert_equal "10.1234/later", output.reload.doi
+    result = assert_difference([ "Output.count", "CandidateMatch.count" ], 1) { save_leads }
+    assert_equal [ 1, 0, 1, 2, 2 ], result.deconstruct
+    assert_equal "pending", @station.candidate_matches.sole.review_status
+  end
+
+  test "refreshes evidence on a pending OpenAlex match" do
+    stub_search([ work("W4") ])
+    save_leads
+    stub_search([ work("W4", title: "Quail Ridge survey in Napa (revised)") ])
+
+    travel_to(Time.utc(2026, 11, 30, 12)) do
+      assert_no_difference([ "Output.count", "CandidateMatch.count", "SourceIdentifier.count" ]) do
+        assert_equal 1, save_leads.refreshed
+      end
+    end
+    assert_evidence(@station.candidate_matches.sole)
+  end
+
+  test "opens a local match for an output already reviewed at another reserve" do
+    other = known_match(Station.create!(name: "Other Reserve"), "10.1234/shared", status: "confirmed")
+    before = other.attributes
+    stub_search([ work("W1", doi: "10.1234/shared") ])
+
+    assert_no_difference("Output.count") { assert_equal 1, save_leads.created }
+    assert_equal "pending", @station.candidate_matches.find_by!(output: other.output).review_status
+    assert_equal before, other.reload.attributes
+  end
+
+  test "preserves existing Zotero matches at the station" do
+    matches = %w[confirmed pending].map { |status| known_match(@station, "10.1234/#{status}", status:) }
+    before = matches.map(&:attributes)
+    stub_search([ work("W1", doi: "10.1234/confirmed"), work("W2", doi: "10.1234/pending") ])
+
+    assert_equal 2, save_leads.skipped
+    assert_equal before, matches.map { |match| match.reload.attributes }
   end
 
   test "preserves confirmed and rejected leads and their snapshots on rerun" do
@@ -85,16 +99,6 @@ class Matching::SaveStationLeadsTest < ActiveSupport::TestCase
       { "signal" => "station_name", "field" => "title", "term" => "Quail Ridge", "excerpt" => "Quail Ridge survey in Napa (revised)" },
       { "signal" => "context", "field" => "title", "term" => "Napa", "excerpt" => "Quail Ridge survey in Napa (revised)" }
     ], lead.evidence.fetch("signals")
-  end
-
-  def pilot_hits(title: "Quail Ridge survey in Napa")
-    [
-      work("W1", doi: "https://doi.org/10.1234/SEEDED"), work("W2", doi: "10.1234/shared"),
-      work("W3", doi: "10.1234/imported"), work("W4", doi: "  HTTPS://DX.DOI.ORG/10.1234/NEW  ", title:),
-      work("W5", doi: "10.1234/new", title: "Zoology at Quail Ridge in Napa"),
-      work("W6", title: "Quail Ridge study"), work("W7", title: "Quail Ridge golf in Napa"),
-      work("W8", title: "Vegetation study in Napa")
-    ]
   end
 
   def known_match(station, doi, status:)

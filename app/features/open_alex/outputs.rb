@@ -1,20 +1,17 @@
-module Matching
-  class OpenAlexOutputResolver
-    SOURCE_SYSTEM = "openalex"
-    SOURCE_INSTANCE = "api.openalex.org"
-
+module OpenAlex
+  class Outputs
     def initialize(candidate)
       @id = candidate.id.to_s[%r{\A(?:https://openalex\.org/)?(W\d+)\z}i, 1]&.upcase
       @doi = Output.normalize_value_for(:doi, candidate.doi)
       @title = candidate.title
     end
 
-    def resolve!(retrieved_at:)
+    def find_or_create!(retrieved_at:)
       return unless @id
 
       identity = find_identity
       doi_owner = Output.lock.find_by(doi: @doi) if @doi
-      return resolve_identified!(identity, doi_owner) if identity
+      return output_for_identity!(identity, doi_owner) if identity
 
       doi_owner || create_output!(retrieved_at)
     end
@@ -26,7 +23,7 @@ module Matching
         record_type: "Output", external_id: @id)
     end
 
-    def resolve_identified!(identity, doi_owner)
+    def output_for_identity!(identity, doi_owner)
       output = Output.lock.find(identity.record_id)
       return if doi_owner && doi_owner != output
       return if @doi && output.doi && @doi != output.doi
