@@ -6,8 +6,8 @@ class Matching::StationScorerTest < ActiveSupport::TestCase
 
     assert_equal 0, scorer.score([])
     assert_equal 3, scorer.score([ :station_name ])
-    assert_equal 5, scorer.score([ :station_name, :context, :context ])
-    assert_equal(-1, scorer.score([ :station_name, :exclusion ]))
+    assert_equal 4, scorer.score([ :station_name, :context, :context ])
+    assert_equal 0, scorer.score([ :station_name, :exclusion ])
     assert_equal 1, scorer.score([ :station_name, :context, :exclusion ])
   end
 

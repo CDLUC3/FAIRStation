@@ -2,8 +2,9 @@ module Matching
   class StationEvidence
     Evidence = Data.define(:signal, :field, :term, :excerpt)
 
-    def initialize(name:, context:, exclusions:, matcher: LiteralPhraseMatcher.new)
-      @name = name
+    def initialize(names:, context:, exclusions:, matcher: LiteralPhraseMatcher.new)
+      @names = names.sort_by { |term| -term.length }
+      @name_pattern = Regexp.union(@names.map { |name| matcher.pattern(name) })
       @context = context
       @exclusions = exclusions
       @matcher = matcher
@@ -11,20 +12,21 @@ module Matching
 
     def for_work(title:, abstract:)
       fields = { title: title.to_s.squish, abstract: abstract.to_s.squish }
-      station = find_evidence(fields, [ @name ], signal: :station_name)
+      station = find_evidence(fields, @names, signal: :station_name)
       return [] unless station
 
       [ station,
-        find_evidence(fields, @context, signal: :context),
+        find_evidence(fields, @context, signal: :context, mask_names: true),
         find_evidence(fields, @exclusions, signal: :exclusion) ].compact
     end
 
     private
 
-    def find_evidence(fields, terms, signal:)
+    def find_evidence(fields, terms, signal:, mask_names: false)
       fields.each do |field, value|
+        searchable = mask_names ? value.gsub(@name_pattern) { |name| "\0" * name.length } : value
         terms.each do |term|
-          match = @matcher.match(value, term)
+          match = @matcher.match(searchable, term)
           return Evidence.new(signal:, field:, term:, excerpt: excerpt(value, match)) if match
         end
       end

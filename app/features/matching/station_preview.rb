@@ -3,20 +3,21 @@ module Matching
     Candidate = Data.define(:id, :doi, :title, :year, :evidence, :score)
     Result = Data.define(:candidates, :examined, :total)
 
-    def initialize(client:, name:, context: [], exclusions: [], scorer: StationScorer.new)
+    def initialize(client:, name:, aliases: [], context: [], exclusions: [], scorer: StationScorer.new)
       @client = client
       @scorer = scorer
-      @name = name.squish
-      raise ArgumentError, "Use a station name without double quotes" if @name.empty? || @name.include?('"')
+      @names = clean_terms([ name, *aliases ]).uniq(&:downcase)
+      raise ArgumentError, "Use a station name without double quotes" if name.blank? || @names.any? { |term| term.include?('"') }
 
-      @evidence = StationEvidence.new(name: @name, context: clean_terms(context), exclusions: clean_terms(exclusions))
+      @evidence = StationEvidence.new(names: @names, context: clean_terms(context), exclusions: clean_terms(exclusions))
     end
 
     def call
-      page = @client.search_station_name(@name)
-      candidates = page.works.filter_map { |work| candidate_for(work) }
+      pages = @names.map { |term| @client.search_station_name(term) }
+      hits = pages.flat_map(&:works)
+      candidates = hits.uniq { |work| work.fetch(:id) }.filter_map { |work| candidate_for(work) }
       candidates.sort_by! { |candidate| [ -candidate.score, candidate.title.downcase, candidate.id ] }
-      Result.new(candidates:, examined: page.works.size, total: page.total)
+      Result.new(candidates:, examined: hits.size, total: pages.sum(&:total))
     end
 
     private

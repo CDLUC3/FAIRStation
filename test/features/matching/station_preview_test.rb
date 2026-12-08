@@ -17,11 +17,36 @@ class Matching::StationPreviewTest < ActiveSupport::TestCase
     result = preview.call
 
     assert_equal [ 3, 3 ], [ result.examined, result.total ]
-    assert_equal [ [ "W1", 5 ], [ "W2", -1 ] ], result.candidates.map { |candidate| [ candidate.id, candidate.score ] }
+    assert_equal [ [ "W1", 4 ], [ "W2", 0 ] ], result.candidates.map { |candidate| [ candidate.id, candidate.score ] }
     evidence = result.candidates.first.evidence.first
     assert_equal [ :station_name, :abstract, "at Quail Ridge Reserve, Napa" ], [ evidence.signal, evidence.field, evidence.excerpt ]
     assert_equal :title, result.candidates.last.evidence.last.field
     @stubs.verify_stubbed_calls
+  end
+
+  test "searches aliases, merges repeated works and counts independent place evidence" do
+    shared = { id: "W1", display_name: "Quail Ridge Reserve" }
+    responses = {
+      '"Quail Ridge"' => [ shared ],
+      '"Quail Ridge Reserve"' => [ shared ],
+      '"QuRiNet"' => [ { id: "W2", display_name: "QuRiNet in Napa" } ]
+    }
+    queries = []
+    @stubs.get("/works") do |env|
+      query = env.params.fetch("search.title_and_abstract")
+      queries << query
+      works = responses.fetch(query)
+      [ 200, {}, { meta: { count: works.size }, results: works }.to_json ]
+    end
+
+    result = preview(aliases: [ "Quail Ridge Reserve", "QuRiNet", " qurinet " ],
+      context: [ "Quail Ridge Reserve", "Napa" ]).call
+
+    assert_equal responses.keys, queries
+    assert_equal [ 3, 3 ], [ result.examined, result.total ]
+    assert_equal [ [ "W2", 4 ], [ "W1", 3 ] ], result.candidates.map { |work| [ work.id, work.score ] }
+    assert_equal [ "QuRiNet", "Napa" ], result.candidates.first.evidence.map(&:term)
+    assert_equal [ "Quail Ridge Reserve" ], result.candidates.last.evidence.map(&:term)
   end
 
   test "ranks the same evidence differently with a custom scorer" do
@@ -29,7 +54,7 @@ class Matching::StationPreviewTest < ActiveSupport::TestCase
       { id: "W1", display_name: "Quail Ridge" },
       { id: "W2", display_name: "Quail Ridge golf course in Napa" }
     ])
-    scorer = Matching::StationScorer.new(exclusion: -1)
+    scorer = Matching::StationScorer.new(context: 2, exclusion: -1)
 
     assert_equal %w[W1 W2], preview.call.candidates.map(&:id)
     assert_equal %w[W2 W1], preview(scorer:).call.candidates.map(&:id)

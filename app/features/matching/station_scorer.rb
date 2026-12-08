@@ -1,6 +1,6 @@
 module Matching
   class StationScorer
-    def initialize(station_name: 3, context: 2, exclusion: -4)
+    def initialize(station_name: 3, context: 1, exclusion: -3)
       @weights = { station_name:, context:, exclusion: }.freeze
     end
 
