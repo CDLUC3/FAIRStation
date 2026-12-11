@@ -93,3 +93,39 @@ in the work title or abstract. Separate phrases with commas, semicolons, pipes,
 or newlines. Station name and activity title matches boost ranking. When the
 activity has a start date, publication dates must be on or after it.
 Insufficient evidence produces an explanation on stderr and a nonzero exit.
+
+## Preview matching works for one activity
+
+From a host with network access to the private OpenSearch domain, set the
+domain origin and signing region. The development domain uses the default index
+`works-index`. Set `DMP_WORKS_INDEX` to override it for another deployment.
+The AWS SDK uses its default credential chain. For an SSO profile, sign in before running the task.
+
+```sh
+export AWS_PROFILE=my-profile
+aws sso login --profile "$AWS_PROFILE"
+export AWS_REGION=us-west-2
+export DMP_WORKS_ENDPOINT=https://your-domain.us-west-2.es.amazonaws.com
+export DMP_WORKS_INDEX=works-index
+bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
+```
+
+To connect from a laptop through an SSH host that can reach the private
+domain, keep this forward running in another terminal with the endpoint set.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:9443:${DMP_WORKS_ENDPOINT#https://}:443" user@bastion
+```
+
+Run the same preview with the local socket port set.
+
+```sh
+DMP_WORKS_TUNNEL_PORT=9443 bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
+```
+
+Keep the real domain in `DMP_WORKS_ENDPOINT` for TLS hostname verification and
+SigV4 signing. The task submits the body printed by `matching:works_query` and
+prints the first page as JSON, including available DOI, title, publication date,
+named query matches, and highlighted fragments. A completed search with zero
+hits prints `[]`. A provider failure or incomplete search exits nonzero.
+The preview only reads station and activity data.

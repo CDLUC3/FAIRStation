@@ -7,6 +7,8 @@ gem "rails", "~> 8.1.4"
 gem "honeybadger"
 # HTTP transport for external source integrations.
 gem "faraday", "~> 2.0"
+# Sign DMP works searches with the SDK credential chain, including SSO profiles.
+gem "aws-sdk-core", "~> 3", require: false
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # MySQL in every environment. Local development, CI, and the deployed RDS
