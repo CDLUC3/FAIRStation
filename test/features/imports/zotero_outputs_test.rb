@@ -33,10 +33,7 @@ class ZoteroOutputsTest < ActiveSupport::TestCase
     }
 
     assert_no_difference("Output.count") do
-      variants.each_with_index do |(key, fields), index|
-        output = Imports::ZoteroOutputs.new((124 + index).to_s).import({ "key" => key, "data" => work.merge(fields) }, retrieved_at: Time.current)
-        assert_equal original, output
-      end
+      assert_shared_output(variants, work, original)
     end
     assert_equal %w[BOYD MCLAUGHLIN QUAIL_RIDGE SANTA_CRUZ], original.source_identifiers.order(:external_id).pluck(:external_id)
     assert_equal [ "Oak habitat", "10.1234/oak", "https://example.org/oak" ], original.reload.values_at(:title, :doi, :url)
@@ -91,5 +88,12 @@ class ZoteroOutputsTest < ActiveSupport::TestCase
 
   def import(item)
     @outputs.import(item, retrieved_at: Time.current)
+  end
+
+  def assert_shared_output(variants, work, original)
+    variants.each_with_index do |(key, fields), index|
+      output = Imports::ZoteroOutputs.new((124 + index).to_s).import({ "key" => key, "data" => work.merge(fields) }, retrieved_at: Time.current)
+      assert_equal original, output
+    end
   end
 end

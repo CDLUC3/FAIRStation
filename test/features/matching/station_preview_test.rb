@@ -25,19 +25,8 @@ class Matching::StationPreviewTest < ActiveSupport::TestCase
   end
 
   test "searches aliases, merges repeated works and counts independent place evidence" do
-    shared = { id: "W1", display_name: "Quail Ridge Reserve" }
-    responses = {
-      '"Quail Ridge"' => [ shared ],
-      '"Quail Ridge Reserve"' => [ shared ],
-      '"QuRiNet"' => [ { id: "W2", display_name: "QuRiNet in Napa" } ]
-    }
-    queries = []
-    @stubs.get("/works") do |env|
-      query = env.params.fetch("search.title_and_abstract")
-      queries << query
-      works = responses.fetch(query)
-      [ 200, {}, { meta: { count: works.size }, results: works }.to_json ]
-    end
+    responses = alias_responses
+    queries = stub_alias_queries(responses)
 
     result = preview(aliases: [ "Quail Ridge Reserve", "QuRiNet", " qurinet " ],
       context: [ "Quail Ridge Reserve", "Napa" ]).call
@@ -100,5 +89,25 @@ class Matching::StationPreviewTest < ActiveSupport::TestCase
       assert_nil env.params["api_key"]
       [ 200, {}, { meta:, results: works }.to_json ]
     end
+  end
+
+  def alias_responses
+    shared = { id: "W1", display_name: "Quail Ridge Reserve" }
+    {
+      '"Quail Ridge"' => [ shared ],
+      '"Quail Ridge Reserve"' => [ shared ],
+      '"QuRiNet"' => [ { id: "W2", display_name: "QuRiNet in Napa" } ]
+    }
+  end
+
+  def stub_alias_queries(responses)
+    queries = []
+    @stubs.get("/works") do |env|
+      query = env.params.fetch("search.title_and_abstract")
+      queries << query
+      works = responses.fetch(query)
+      [ 200, {}, { meta: { count: works.size }, results: works }.to_json ]
+    end
+    queries
   end
 end

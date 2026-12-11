@@ -56,14 +56,13 @@ class Matching::SaveStationLeadsTest < ActiveSupport::TestCase
   end
 
   test "preserves confirmed and rejected leads and their snapshots on rerun" do
-    hits = [ work("W1"), work("W2") ]
-    stub_search(hits)
-    stub_search(hits.map { |hit| hit.merge(display_name: "Quail Ridge follow-up in Napa") })
+    stub_search([ work("W1"), work("W2") ])
     save_leads
     matches = @station.candidate_matches.order(:id).to_a
     matches.zip(%w[confirmed rejected]).each do |match, status|
       match.record_review!(status:, score: 0.5, evidence: { "signal" => "Checked notes" }, note: "Station review")
     end
+    stub_search(%w[W1 W2].map { |id| work(id, title: "Quail Ridge follow-up in Napa") })
 
     before = matches.map(&:attributes)
     assert_equal [ 0, 0, 2, 2, 2 ], save_leads.deconstruct

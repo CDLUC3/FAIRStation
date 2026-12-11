@@ -6,7 +6,7 @@
 # Note that changes in the inspected code, or installation of new
 # versions of RuboCop, may require this file to be generated again.
 
-# Offense count: 8
+# Offense count: 7
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
   Exclude:
@@ -16,5 +16,4 @@ Metrics/MethodLength:
     - 'db/migrate/20261105152108_create_stations.rb'
     - 'db/migrate/20261109161315_create_research_activity_models.rb'
     - 'db/migrate/20261118213810_create_import_runs.rb'
-    - 'test/clients/rams/client_test.rb'
     - 'test/support/rams_collections.rb'

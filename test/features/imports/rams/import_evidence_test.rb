@@ -51,18 +51,9 @@ class Imports::Rams::ImportEvidenceTest < ActiveSupport::TestCase
     travel_to Time.utc(2026, 11, 18, 12) do
       first = sync
       receipt = ImportRun.find(first.fetch(:import_run_id))
-      assert_equal Time.current, receipt.successful_at
-      assert_equal Time.current, receipt.retrieved_at
-      assert_equal Digest::SHA256.file(receipt.snapshot_path).hexdigest, receipt.snapshot_sha256
-      assert_equal Digest::SHA256.file(receipt.metadata_path).hexdigest, receipt.metadata_sha256
-      assert_equal [ receipt.id ], SourceIdentifier.distinct.pluck(:import_run_id)
+      assert_sync_evidence(receipt)
       travel 1.hour
-      second = sync
-      assert_equal Time.current, ImportRun.last_successful_sync(source: @adapter.source, station_external_id: 27)
-      assert_equal [ second.fetch(:import_run_id) ], SourceIdentifier.distinct.pluck(:import_run_id)
-      assert_equal 2, ImportRun.count
-      assert File.exist?(receipt.snapshot_path)
-      assert_nil ImportRun.last_successful_sync(source: @adapter.source, station_external_id: 3)
+      assert_next_sync_freshness(receipt)
     end
   end
 
@@ -86,5 +77,24 @@ class Imports::Rams::ImportEvidenceTest < ActiveSupport::TestCase
     assert_empty ActivityPerson.all
     assert_empty ImportRun.all
     assert_empty Dir.children(@evidence_directory)
+  end
+
+  private
+
+  def assert_sync_evidence(receipt)
+    assert_equal Time.current, receipt.successful_at
+    assert_equal Time.current, receipt.retrieved_at
+    assert_equal Digest::SHA256.file(receipt.snapshot_path).hexdigest, receipt.snapshot_sha256
+    assert_equal Digest::SHA256.file(receipt.metadata_path).hexdigest, receipt.metadata_sha256
+    assert_equal [ receipt.id ], SourceIdentifier.distinct.pluck(:import_run_id)
+  end
+
+  def assert_next_sync_freshness(receipt)
+    second = sync
+    assert_equal Time.current, ImportRun.last_successful_sync(source: @adapter.source, station_external_id: 27)
+    assert_equal [ second.fetch(:import_run_id) ], SourceIdentifier.distinct.pluck(:import_run_id)
+    assert_equal 2, ImportRun.count
+    assert File.exist?(receipt.snapshot_path)
+    assert_nil ImportRun.last_successful_sync(source: @adapter.source, station_external_id: 3)
   end
 end

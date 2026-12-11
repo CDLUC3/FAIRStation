@@ -27,4 +27,12 @@ module RamsImport
   def team_membership
     SourceIdentifier.find_by!(**@connection.source, record_type: "ActivityPerson", external_id: "27").record
   end
+
+  def project_row(id)
+    @rows.fetch("projects").find { |project| project.fetch("id") == id }
+  end
+
+  def source_identifier(record_type, external_id)
+    SourceIdentifier.find_by!(**@connection.source, record_type: record_type, external_id: external_id)
+  end
 end
