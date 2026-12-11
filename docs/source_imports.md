@@ -88,6 +88,15 @@ pagination also stop the pull. Each new run fetches from the beginning.
 
 The adapter is configured for one reserve. It uses that reserve ID to filter
 visits in the API responses, then returns an in-memory `Imports::Batch`.
+The task counts distinct projects referenced by those visits. If a project detail
+request returns HTTP 404, the sync skips that project and its role and membership
+assertions. It imports the accessible projects and prints the skipped RAMS IDs.
+The archive retains the visits, and the receipt's retrieval metadata lists the
+skipped IDs under `project_detail_http_404_ids`. Existing records and links for
+skipped projects retain their prior provenance. Each rerun requests their details
+again. If every referenced project returns 404, the sync stops before writing.
+A reserve with no visits can still complete an empty sync.
+
 Within the caller's transaction, the importer writes stations, people,
 activities, and memberships in that order. Memberships retain the institution
 asserted by RAMS and its ROR ID when available. Owners and applicants are

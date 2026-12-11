@@ -98,6 +98,12 @@ class Rams::ClientTest < ActiveSupport::TestCase
     end
   end
 
+  test "identifies a project detail HTTP 404 without exposing its body" do
+    client = client_for([ [ 404, {}, "private response" ] ], resource: "projects/900")
+    error = assert_raises(Rams::NotFound) { client.record("projects", 900) }
+    assert_not_includes error.message, "private response"
+  end
+
   test "fetches individual records through the same authenticated connection" do
     client = client_for([ [ 200, {}, { data: { id: 27, title: "Project" } }.to_json ] ], resource: "projects/27")
     assert_equal({ "id" => 27, "title" => "Project" }, client.record("projects", 27))

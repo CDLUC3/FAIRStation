@@ -51,12 +51,25 @@ class Imports::Rams::ImportScopeTest < ActiveSupport::TestCase
     assert_not SourceIdentifier.exists?(record_type: "ResearchActivity", external_id: "999")
   end
 
-  test "inaccessible visit-linked projects stop before writes or archives" do
-    @rows["visits"].first["project"]["id"] = 900
-    assert_raises(Rams::Error) { sync }
-    assert_empty ResearchActivity.all
-    assert_empty ImportRun.all
-    assert_empty Dir.children(@evidence_directory)
+  test "imports accessible projects and reports each missing project once" do
+    @rows["projects"].shift
+    @rows["visits"] << @rows["visits"].first.merge("id" => 900)
+
+    counts = sync.fetch(:counts).fetch("projects")
+
+    assert_equal({ pulled: 7, total: 8, http_404_ids: [ 27 ] }, counts)
+    assert_equal 7, ResearchActivity.count
+  end
+
+  test "a missing project keeps its station link and previous import receipt" do
+    previous_run = sync.fetch(:import_run_id)
+    @rows["projects"].shift
+    sync
+
+    project = SourceIdentifier.find_by!(record_type: "ResearchActivity", external_id: "27")
+    assert_equal [ @station ], project.record.stations.to_a
+    assert_equal previous_run, project.import_run_id
+    assert_equal previous_run, team_membership.source_identifiers.sole.import_run_id
   end
 
   test "out of scope visits stop before fetching projects" do

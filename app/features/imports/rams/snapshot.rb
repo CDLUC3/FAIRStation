@@ -11,14 +11,21 @@ module Imports::Rams
         raise ::Rams::Error, "Out-of-scope visits record #{row['id']}" unless row.dig("reserve", "id") == adapter.reserve_id
       end
       ids = visits.fetch("data").map { |row| row.fetch("project").fetch("id") }.uniq
-      projects = ids.map do |id|
+      missing_ids = []
+      projects = ids.filter_map do |id|
         client.record("projects", id).tap do |row|
           raise ::Rams::Error, "RAMS returned the wrong project for #{id}" unless row.fetch("id") == id
         end
+      rescue ::Rams::NotFound
+        missing_ids << id
+        nil
+      end
+      if projects.empty? && missing_ids.any?
+        raise ::Rams::Error, "HTTP 404 for all #{missing_ids.size} visit-linked projects; full run stopped"
       end
 
       new(adapter: adapter, collections: {
-        "reserves" => reserves, "projects" => { "data" => projects, "total_count" => projects.size },
+        "reserves" => reserves, "projects" => { "data" => projects, "total_count" => ids.size, "http_404_ids" => missing_ids },
         "team_memberships" => client.collection("team_memberships"),
         "visits" => visits,
         "fundings" => client.collection("fundings", reserve_id: adapter.reserve_id),
@@ -38,13 +45,17 @@ module Imports::Rams
 
     def rows(resource) = collections.fetch(resource).fetch("data")
 
+    def missing_project_ids = collections.fetch("projects").fetch("http_404_ids", [])
+
     def counts
-      collections.transform_values { |collection| { pulled: collection.fetch("data").size, total: collection.fetch("total_count") } }
+      result = collections.transform_values { |collection| { pulled: collection.fetch("data").size, total: collection.fetch("total_count") } }
+      result.fetch("projects")[:http_404_ids] = missing_project_ids if missing_project_ids.any?
+      result
     end
 
     def metadata
       { source: adapter.connection.base_url, source_identity: adapter.source,
-        reserve_id: adapter.reserve_id, retrieved_at: retrieved_at }
+        reserve_id: adapter.reserve_id, retrieved_at: retrieved_at, project_detail_http_404_ids: missing_project_ids }
     end
 
     def reserve = rows("reserves").find { |row| row.fetch("id") == adapter.reserve_id }
@@ -66,7 +77,10 @@ module Imports::Rams
 
     def verify_projects!
       visit_projects = rows("visits").map { |row| row.fetch("project").fetch("id") }.to_set
-      raise ::Rams::Error, "Visit-linked project selection is incomplete" unless project_ids == visit_projects
+      missing = missing_project_ids.to_set
+      return if project_ids.disjoint?(missing) && (project_ids | missing) == visit_projects
+
+      raise ::Rams::Error, "Visit-linked project selection is incomplete"
     end
 
     def verify_visits!
