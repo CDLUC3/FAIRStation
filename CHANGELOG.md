@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.2.0](https://github.com/CDLUC3/FAIRStation/compare/v1.1.0...v1.2.0) (2026-12-11)
+
+
+### Features
+
+* **matching:** preview OpenAlex leads for one station ([#105](https://github.com/CDLUC3/FAIRStation/issues/105)) ([56ec71d](https://github.com/CDLUC3/FAIRStation/commit/56ec71dcf51637a6e12b59cf80dcc85c3d8b7346))
+* **matching:** save new leads for station review ([#107](https://github.com/CDLUC3/FAIRStation/issues/107)) ([a68b413](https://github.com/CDLUC3/FAIRStation/commit/a68b413c41cd12824d36e479afbe9547218d1920))
+* **rams:** pace requests and retry rate limits ([#113](https://github.com/CDLUC3/FAIRStation/issues/113)) ([3d5a81e](https://github.com/CDLUC3/FAIRStation/commit/3d5a81e66337d29f57c25c5e637e84f763a8bd19))
+
+
+### Bug Fixes
+
+* **deps:** update websocket-driver to 0.9.2 ([#120](https://github.com/CDLUC3/FAIRStation/issues/120)) ([03edb34](https://github.com/CDLUC3/FAIRStation/commit/03edb34bf73b2a200a621f67f4a7c386c9915c37))
+* **rams:** continue reserve sync after project detail 404s ([#126](https://github.com/CDLUC3/FAIRStation/issues/126)) ([d7ca0c8](https://github.com/CDLUC3/FAIRStation/commit/d7ca0c86eabc6fbc822091bb8747d0463cd320fe))
+
+
+### Documentation
+
+* streamline local development setup ([#112](https://github.com/CDLUC3/FAIRStation/issues/112)) ([dcb0f41](https://github.com/CDLUC3/FAIRStation/commit/dcb0f41e28cc8f6a02a154406a982d14985f4d67))
+
+
+### Miscellaneous
+
+* **deps:** update Rack to 3.2.9 ([#114](https://github.com/CDLUC3/FAIRStation/issues/114)) ([326d142](https://github.com/CDLUC3/FAIRStation/commit/326d142ec21fc2bc64c962db062c74ef67737c18))
+
 ## [1.1.0](https://github.com/CDLUC3/FAIRStation/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
