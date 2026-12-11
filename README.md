@@ -92,7 +92,9 @@ PI display name plus a multiword phrase from the activity’s taxonomic keywords
 in the work title or abstract. Separate phrases with commas, semicolons, pipes,
 or newlines. For simple two-part names, both given name and surname can also
 match the same indexed author. Two distinct team names on a work boost
-ranking, as do matches on station name and activity title. When the activity
+ranking, as do matches on station name and activity title. When keywords or a
+description are available, distinctive activity terms in a work’s title or
+abstract and shared two-word phrases in its title also contribute to ranking. When the activity
 has a start date, publication dates must be on or after it.
 Insufficient evidence produces an explanation on stderr and a nonzero exit.
 

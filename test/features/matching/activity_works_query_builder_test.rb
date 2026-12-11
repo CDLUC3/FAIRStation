@@ -36,7 +36,7 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   end
 
   test "generic text and a non-PI ORCID cannot qualify" do
-    @activity.update!(title: "Fen survey", taxonomic_keywords: "moss, fern")
+    @activity.update!(title: "Fen survey", description: "Peat moss habitats", taxonomic_keywords: "moss, fern")
     person = Person.create!(name: "Kit Fen", orcid: "0000-0000-0000-002X")
     @activity.activity_people.create!(person:, role: "PI", is_principal_investigator: false)
     assert_raises(Matching::ActivityWorksQueryBuilder::InsufficientEvidence) { build }

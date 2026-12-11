@@ -37,7 +37,8 @@ module Matching
       [
         station_name_match,
         activity_title_match,
-        WorksQuery::TeamAuthors.clause(@activity)
+        WorksQuery::TeamAuthors.clause(@activity),
+        *WorksQuery::ActivityTopic.clauses(@activity)
       ].compact
     end
 
