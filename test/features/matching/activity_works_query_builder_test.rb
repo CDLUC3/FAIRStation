@@ -48,6 +48,21 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     assert_raises(Matching::ActivityWorksQueryBuilder::InsufficientEvidence) { build }
   end
 
+  test "team boost requires two distinct names, including when two PIs hold multiple roles" do
+    @pi.update!(orcid: "0000-0000-0000-001X")
+    @activity.activity_people.create!(person: @pi, role: "owner")
+    @activity.activity_people.create!(person: Person.create!(name: "Robin  Fen"), role: "applicant")
+    assert_equal 1, build.dig(:query, :bool, :should).size
+
+    second = Person.create!(name: "Kit Moss")
+    @activity.activity_people.create!(person: second, role: "faculty", is_principal_investigator: true)
+    boost = build.dig(:query, :bool, :should).last.fetch(:constant_score)
+    assert_equal "two_team_authors", boost[:_name]
+    group = boost.dig(:filter, :bool)
+    assert_equal 2, group[:minimum_should_match]
+    assert_equal [ "team_name_#{@pi.id}", "team_name_#{second.id}" ], group[:should].map { |q| q.dig(:nested, :_name) }
+  end
+
   test "activity must belong to the selected station" do
     assert_raises(ActiveRecord::RecordNotFound) { build(Station.create!(name: "Amber Fen")) }
   end

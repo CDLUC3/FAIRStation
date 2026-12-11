@@ -1,11 +1,11 @@
 module Matching::WorksQuery
   # Keep the full display name and allow the indexed author to have middle names.
   module AuthorName
-    def self.clause(person)
+    def self.clause(person, label: "pi_name")
       full = { term: { "authors.full.keyword" => person.name } }
       parts = exact_parts(person.name)
       query = parts ? { dis_max: { queries: [ full, parts ] } } : full
-      Matching::WorksQuery.author("pi_name_#{person.id}", query)
+      Matching::WorksQuery.author("#{label}_#{person.id}", query)
     end
 
     def self.exact_parts(name)

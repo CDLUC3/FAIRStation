@@ -36,7 +36,8 @@ module Matching
     def ranking_clauses
       [
         station_name_match,
-        activity_title_match
+        activity_title_match,
+        WorksQuery::TeamAuthors.clause(@activity)
       ].compact
     end
 
