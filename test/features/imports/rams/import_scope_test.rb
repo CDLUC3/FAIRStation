@@ -16,11 +16,7 @@ class Imports::Rams::ImportScopeTest < ActiveSupport::TestCase
   test "discovers metadata and excludes other reserves and their memberships" do
     @rows["reserves"].first["name"] = "Updated source name"
     @rows["reserves"] << { "id" => 3, "name" => "Other reserve" }
-    foreign = @rows["team_memberships"].first.deep_dup
-    foreign["id"] = 900
-    foreign["project"]["id"] = 900
-    foreign["user"] = { "id" => 900, "full_name" => "Outside selection", "orcid" => nil }
-    @rows["team_memberships"] << foreign
+    add_foreign_membership
     sync
     assert_equal 1, Station.count
     assert_equal 1, Person.count
@@ -81,10 +77,7 @@ class Imports::Rams::ImportScopeTest < ActiveSupport::TestCase
 
   test "a shared project keeps both station links across repeated syncs" do
     sync
-    @adapter = Imports::Rams::Adapter.new(connection: @connection, reserve_id: 3)
-    @rows["reserves"] << @rows["reserves"].first.merge("id" => 3, "name" => "Second station")
-    @rows["visits"].each { |row| row["reserve"]["id"] = 3 }
-    @rows["fundings"] = []
+    switch_visits_to_second_station
     2.times { sync }
     assert_equal 8, ResearchActivity.count
     assert_equal 2, Station.count
@@ -99,5 +92,22 @@ class Imports::Rams::ImportScopeTest < ActiveSupport::TestCase
     assert_empty ResearchActivity.all
     assert_equal 0, result.fetch(:imported).fetch("ResearchActivity")
     assert_equal 1, ImportRun.count
+  end
+
+  private
+
+  def add_foreign_membership
+    foreign = @rows["team_memberships"].first.deep_dup
+    foreign["id"] = 900
+    foreign["project"]["id"] = 900
+    foreign["user"] = { "id" => 900, "full_name" => "Outside selection", "orcid" => nil }
+    @rows["team_memberships"] << foreign
+  end
+
+  def switch_visits_to_second_station
+    @adapter = Imports::Rams::Adapter.new(connection: @connection, reserve_id: 3)
+    @rows["reserves"] << @rows["reserves"].first.merge("id" => 3, "name" => "Second station")
+    @rows["visits"].each { |row| row["reserve"]["id"] = 3 }
+    @rows["fundings"] = []
   end
 end

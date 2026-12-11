@@ -49,11 +49,7 @@ class SourceIdentifierTest < ActiveSupport::TestCase
 
     assert_equal person, SourceIdentifier.find_by!(**source, record_type: "Person").record
     assert_equal activity, SourceIdentifier.find_by!(**source, record_type: "ResearchActivity").record
-    duplicate = activity.source_identifiers.build(source)
-    assert_not duplicate.valid?
-    assert_raises(ActiveRecord::RecordNotUnique) do
-      SourceIdentifier.insert_all!([ source.merge(record_type: "Person", record_id: person.id) ])
-    end
+    assert_duplicate_rejected(activity, person, source)
   end
 
   test "validates source namespace lengths to match database limits" do
@@ -73,6 +69,16 @@ class SourceIdentifierTest < ActiveSupport::TestCase
         source_system: "rams", source_instance: "ucnature",
         external_id: "17"
       } ])
+    end
+  end
+
+  private
+
+  def assert_duplicate_rejected(activity, person, source)
+    duplicate = activity.source_identifiers.build(source)
+    assert_not duplicate.valid?
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      SourceIdentifier.insert_all!([ source.merge(record_type: "Person", record_id: person.id) ])
     end
   end
 end

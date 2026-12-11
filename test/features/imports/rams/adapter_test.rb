@@ -18,18 +18,10 @@ class Imports::Rams::AdapterTest < ActiveSupport::TestCase
       batch = translate
     end
     assert_equal({ source_system: "rams", source_instance: "ucnature" }, batch.source)
-    assert_equal "Research context", batch.activities.first.attributes[:description]
-    assert_equal "research", batch.activities.first.attributes[:activity_type]
-    assert_equal "A thesis title", batch.activities.first.attributes[:thesis_title]
-    assert_equal [ 27 ], batch.activities.first.station_ids
+    assert_activity_attributes(batch)
     assert_equal "Quail Ridge Reserve", batch.stations.sole.attributes[:name]
     assert_equal({ name: "Researcher", orcid: "0000-0002-1825-0097" }, batch.people.sole.attributes)
-    assert_equal 27, batch.memberships.sole.activity_id
-    assert_equal 27, batch.memberships.sole.person_id
-    assert_equal({
-      role: "graduate_student", active: false, is_principal_investigator: true,
-      affiliation_source_id: "2", affiliation_name: "University", affiliation_ror_id: "https://ror.org/example"
-    }, batch.memberships.sole.attributes)
+    assert_membership_attributes(batch)
   end
 
   test "another reserve uses the same mappings and directory metadata" do
@@ -107,5 +99,23 @@ class Imports::Rams::AdapterTest < ActiveSupport::TestCase
   test "contradictory ORCID assertions for the same source person stop translation" do
     @rows["projects"].first["owner"] = @rows["projects"].first["owner"].merge("orcid" => "0000-0001-2345-6789")
     assert_raises(Rams::Error) { translate }
+  end
+
+  private
+
+  def assert_activity_attributes(batch)
+    assert_equal "Research context", batch.activities.first.attributes[:description]
+    assert_equal "research", batch.activities.first.attributes[:activity_type]
+    assert_equal "A thesis title", batch.activities.first.attributes[:thesis_title]
+    assert_equal [ 27 ], batch.activities.first.station_ids
+  end
+
+  def assert_membership_attributes(batch)
+    assert_equal 27, batch.memberships.sole.activity_id
+    assert_equal 27, batch.memberships.sole.person_id
+    assert_equal({
+      role: "graduate_student", active: false, is_principal_investigator: true,
+      affiliation_source_id: "2", affiliation_name: "University", affiliation_ror_id: "https://ror.org/example"
+    }, batch.memberships.sole.attributes)
   end
 end

@@ -30,11 +30,7 @@ class ResearchActivityTest < ActiveSupport::TestCase
     station = Station.create!(name: "Quail Ridge")
     activity = ResearchActivity.create!(stations: [ station ])
     person = Person.create!(name: "Researcher", orcid: "0000-0002-1825-0097")
-    membership = activity.activity_people.create!(person: person, role: "faculty")
-    records = [ activity, membership, activity.activity_stations.first ]
-    identifiers = records.each_with_index.map do |record, i|
-      record.source_identifiers.create!(source_system: "rams", source_instance: "ucnature", external_id: "record-#{i}")
-    end
+    identifiers = identify_activity_and_joins(activity, person)
 
     activity.destroy!
 
@@ -43,5 +39,15 @@ class ResearchActivityTest < ActiveSupport::TestCase
     assert_empty SourceIdentifier.where(id: identifiers.map(&:id))
     assert Person.exists?(person.id)
     assert Station.exists?(station.id)
+  end
+
+  private
+
+  def identify_activity_and_joins(activity, person)
+    membership = activity.activity_people.create!(person: person, role: "faculty")
+    records = [ activity, membership, activity.activity_stations.first ]
+    records.each_with_index.map do |record, i|
+      record.source_identifiers.create!(source_system: "rams", source_instance: "ucnature", external_id: "record-#{i}")
+    end
   end
 end
