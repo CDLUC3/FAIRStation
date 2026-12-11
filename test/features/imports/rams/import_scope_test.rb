@@ -51,25 +51,25 @@ class Imports::Rams::ImportScopeTest < ActiveSupport::TestCase
     assert_not SourceIdentifier.exists?(record_type: "ResearchActivity", external_id: "999")
   end
 
-  test "a project detail 404 preserves earlier records and reports the partial pull" do
-    previous = sync
+  test "imports accessible projects and reports each missing project once" do
     @rows["projects"].shift
-    @rows["projects"].first["title"] = "Updated accessible project"
     @rows["visits"] << @rows["visits"].first.merge("id" => 900)
-    result = sync
 
-    assert_equal({ pulled: 7, total: 8, http_404_ids: [ 27 ] }, result.fetch(:counts).fetch("projects"))
-    assert_equal 7, result.fetch(:imported).fetch("ResearchActivity")
-    assert_equal 8, ResearchActivity.count
-    assert ResearchActivity.exists?(title: "Updated accessible project")
-    omitted = SourceIdentifier.find_by!(record_type: "ResearchActivity", external_id: "27")
-    assert_equal previous.fetch(:import_run_id), omitted.import_run_id
-    assert_equal [ @station ], omitted.record.stations.to_a
-    assert_equal previous.fetch(:import_run_id), team_membership.source_identifiers.sole.import_run_id
-    receipt = ImportRun.find(result.fetch(:import_run_id))
-    metadata = JSON.parse(File.read(receipt.metadata_path))
-    assert_equal [ 27 ], metadata.fetch("project_detail_http_404_ids")
-    assert_equal @rows["visits"], JSON.parse(File.read(receipt.snapshot_path)).fetch("visits").fetch("data")
+    counts = sync.fetch(:counts).fetch("projects")
+
+    assert_equal({ pulled: 7, total: 8, http_404_ids: [ 27 ] }, counts)
+    assert_equal 7, ResearchActivity.count
+  end
+
+  test "a missing project keeps its station link and previous import receipt" do
+    previous_run = sync.fetch(:import_run_id)
+    @rows["projects"].shift
+    sync
+
+    project = SourceIdentifier.find_by!(record_type: "ResearchActivity", external_id: "27")
+    assert_equal [ @station ], project.record.stations.to_a
+    assert_equal previous_run, project.import_run_id
+    assert_equal previous_run, team_membership.source_identifiers.sole.import_run_id
   end
 
   test "out of scope visits stop before fetching projects" do

@@ -4,6 +4,16 @@ require_relative "../../../support/rams_import"
 class Imports::Rams::ImportEvidenceTest < ActiveSupport::TestCase
   include RamsImport
 
+  test "archives the original visits and identifies missing project details" do
+    @rows["projects"].shift
+    receipt = ImportRun.find(sync.fetch(:import_run_id))
+
+    metadata = JSON.parse(File.read(receipt.metadata_path))
+    snapshot = JSON.parse(File.read(receipt.snapshot_path))
+    assert_equal [ 27 ], metadata.fetch("project_detail_http_404_ids")
+    assert_equal @rows["visits"], snapshot.fetch("visits").fetch("data")
+  end
+
   test "snapshot write failure prevents import" do
     file = File.join(@evidence_directory, "not-a-directory")
     File.write(file, "occupied")
