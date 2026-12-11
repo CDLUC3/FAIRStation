@@ -57,7 +57,8 @@ module Imports::Rams
       ids = rows(collections, "visits").select { |row| row.dig("reserve", "id") == reserve_id }
         .map { |row| row.fetch("project").fetch("id") }.to_set
       selected = rows(collections, "projects").select { |row| ids.include?(row.fetch("id")) }
-      unless selected.pluck("id").to_set == ids
+      missing_ids = collections.fetch("projects").fetch("http_404_ids", [])
+      unless selected.pluck("id").to_set == ids - missing_ids
         raise ::Rams::Error, "Visit-linked projects are missing from source data"
       end
       selected

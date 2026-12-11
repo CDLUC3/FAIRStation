@@ -102,6 +102,7 @@ module Rams
 
     def verify_response!(response, path)
       return if response.success?
+      raise NotFound, "RAMS HTTP 404 for #{path}" if response.status == 404
       raise Error, "RAMS HTTP #{response.status} for #{path}; full run stopped (Retry-After: #{response['Retry-After'] || 'none'})"
     end
   end

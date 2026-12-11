@@ -16,7 +16,7 @@ class RamsTestClient
     @transaction_depths << ApplicationRecord.connection.open_transactions
     @requests << [ "#{resource}/#{id}", {} ]
     row = @rows.fetch(resource).find { |candidate| candidate.fetch("id") == id }
-    raise Rams::Error, "RAMS HTTP 404 for #{resource}/#{id}" unless row
+    raise Rams::NotFound, "RAMS HTTP 404 for #{resource}/#{id}" unless row
     row.deep_dup
   end
 end

@@ -9,6 +9,13 @@ namespace :rams do
     client = Rams::Client.new(token: connection.credential, base_url: connection.base_url)
     result = Imports::Sync.new(adapter: adapter, client: client).call
     result.fetch(:counts).each do |resource, counts|
+      if resource == "projects"
+        puts "projects: pulled #{counts.fetch(:pulled)} / visit-linked #{counts.fetch(:total)}"
+        if counts[:http_404_ids]
+          puts "Skipped projects (detail HTTP 404): #{counts.fetch(:http_404_ids).join(', ')}"
+        end
+        next
+      end
       puts "#{resource}: pulled #{counts.fetch(:pulled)} / source #{counts.fetch(:total)}"
     end
     puts "Imported records: #{result.fetch(:imported)}"
