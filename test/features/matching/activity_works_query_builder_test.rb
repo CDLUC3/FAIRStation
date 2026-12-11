@@ -65,9 +65,18 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     assert_equal "2022-04-01", criteria[:filter].sole.dig(:range, :publication_date, :gte)
   end
 
+  test "project phrases filter eligibility while topic clauses score eligible works" do
+    @activity.update!(keywords: "drone survey")
+    _, context = name_and_context
+    filter = context.dig(:bool, :should).last.dig(:bool, :filter).sole
+    assert_equal Matching::WorksQuery.text_phrase(nil, "drone survey"), filter
+    boosts = build.dig(:query, :bool, :should)
+    assert_equal Matching::WorksQuery::ActivityTopic.clauses(@activity), boosts.drop(1)
+  end
+
   test "generic text and a non-PI ORCID cannot qualify" do
     @activity.activity_people.sole.update!(is_principal_investigator: false)
-    @activity.update!(title: "Fen survey", taxonomic_keywords: "moss, fern")
+    @activity.update!(title: "Fen survey", description: "Peat moss habitats", taxonomic_keywords: "moss, fern")
     person = Person.create!(name: "Kit Fen", orcid: "0000-0000-0000-002X")
     @activity.activity_people.create!(person:, role: "PI", is_principal_investigator: false)
     assert_raises(Matching::ActivityWorksQueryBuilder::InsufficientEvidence) { build }

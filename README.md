@@ -66,6 +66,8 @@ use the first 12 distinct phrases of up to six words with at least two words
 containing three consecutive letters. Single terms and email addresses are
 ignored. Station name, activity title and two distinct team author names can
 boost ranking. Project keyword and institution filters add no score of their own.
+When keywords or a description are available, topic ranking uses distinctive
+activity terms in the title or abstract and shared two-word phrases in the title.
 
 For each PI membership, match the ROR ID if available, otherwise the exact
 normalized institution name. The index lists institutions for the entire work.
