@@ -27,7 +27,7 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     pair = criteria[:must].sole.dig(:bool, :should).sole
     names, taxa = pair.dig(:bool, :must)
     author = names.dig(:bool, :should).sole.fetch(:nested)
-    assert_equal @pi.name, author.dig(:query, :term, "authors.full.keyword")
+    assert_equal @pi.name, author.dig(:query, :dis_max, :queries).first.dig(:term, "authors.full.keyword")
     assert_equal "authors", author[:path]
     phrase = taxa.dig(:bool, :should).sole.fetch(:multi_match)
     assert_equal [ "Vitreum fictum", "phrase", %w[title abstract_text] ], phrase.values_at(:query, :type, :fields)
