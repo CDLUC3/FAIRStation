@@ -29,8 +29,12 @@ module Matching
       names = pis.map { |person| WorksQuery::AuthorName.clause(person) }
       taxa = WorksQuery::TaxonomicPhrases.clauses(@activity.taxonomic_keywords)
 
-      name_with_context = all_of(any_of(names), any_of([ station_filter, *taxa ]))
-      any_of([ *orcids, name_with_context ])
+      any_of([ *orcids, name_with_context(names, taxa) ])
+    end
+
+    def name_with_context(names, taxa)
+      context = any_of([ station_filter, *taxa ])
+      { bool: { _name: "pi_name_with_context", must: [ any_of(names), context ] } }
     end
 
     def station_filter
@@ -57,10 +61,6 @@ module Matching
       return unless @activity.start_date
 
       [ { range: { publication_date: { gte: @activity.start_date.iso8601, _name: "activity_start" } } } ]
-    end
-
-    def all_of(*clauses)
-      { bool: { must: clauses } }
     end
 
     def any_of(clauses)

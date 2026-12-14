@@ -22,12 +22,21 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     assert_not criteria.key?(:filter)
   end
 
+  test "the preview can distinguish ORCID evidence from a PI name supported by context" do
+    @pi.update!(orcid: "0000-0000-0000-001X")
+    alternatives = build.dig(:query, :bool, :must).sole.dig(:bool, :should)
+    orcid, contextual = alternatives
+    assert_equal "pi_orcid_#{@pi.id}", orcid.dig(:nested, :_name)
+    assert_equal "pi_name_with_context", contextual.dig(:bool, :_name)
+    assert_equal 2, contextual.dig(:bool, :must).size
+  end
+
   test "PI name and station qualify without an ORCID or taxonomic phrase" do
     @activity.update!(title: "Fen survey", taxonomic_keywords: "moss, fern", start_date: "2022-04-01")
     criteria = build.fetch(:query).fetch(:bool)
     pair = criteria[:must].sole.dig(:bool, :should).sole
     names, context = pair.dig(:bool, :must)
-    assert_equal @pi.name, names.dig(:bool, :should).sole.dig(:nested, :query, :term, "authors.full.keyword")
+    assert_equal Matching::WorksQuery::AuthorName.clause(@pi), names.dig(:bool, :should).sole
     station = context.dig(:bool, :should).sole.dig(:bool, :filter).sole.fetch(:multi_match)
     assert_equal [ "Glass Fen", "phrase", %w[title abstract_text] ], station.values_at(:query, :type, :fields)
     assert_not station.key?(:_name)
@@ -40,9 +49,7 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     criteria = build.fetch(:query).fetch(:bool)
     pair = criteria[:must].sole.dig(:bool, :should).sole
     names, context = pair.dig(:bool, :must)
-    author = names.dig(:bool, :should).sole.fetch(:nested)
-    assert_equal @pi.name, author.dig(:query, :term, "authors.full.keyword")
-    assert_equal "authors", author[:path]
+    assert_equal Matching::WorksQuery::AuthorName.clause(@pi), names.dig(:bool, :should).sole
     assert_equal 1, context.dig(:bool, :minimum_should_match)
     station, taxon = context.dig(:bool, :should)
     assert_equal @station.name, station.dig(:bool, :filter).sole.dig(:multi_match, :query)
