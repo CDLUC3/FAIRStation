@@ -16,11 +16,12 @@ class Imports::Rams::ProjectAssignmentTest < ActiveSupport::TestCase
 
   test "imports the person and membership when another person has the asserted ORCID" do
     existing = Person.create!(name: "Earlier name", orcid: "0000-0002-1825-0097")
-    result = sync
+    assert_output(nil, /Skipping duplicate ORCID for source person 27/) { sync }
     assert_nil team_membership.person.orcid
     assert_not_equal existing, team_membership.person
     assert_equal "0000-0002-1825-0097", existing.reload.orcid
-    assert File.exist?(result.fetch(:evidence).fetch(:snapshot))
+    snapshot = JSON.parse(File.read(ImportRun.sole.snapshot_path))
+    assert_equal existing.orcid, snapshot.fetch("team_memberships").fetch("data").sole.dig("user", "orcid")
   end
 
   test "rolls back the import when a known user's ORCID changes" do

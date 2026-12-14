@@ -7,7 +7,9 @@ class Imports::PersonIdentityImportTest < ActiveSupport::TestCase
   test "an asserted ORCID cannot link a new source identity to an existing person" do
     existing = Person.create!(name: "Earlier name", orcid: "0000-0002-1825-0097")
     input = batch.people.sole.with(attributes: { name: "Current source name", orcid: "https://orcid.org/0000-0002-1825-0097" })
-    import(batch.with(people: [ input ]))
+    assert_output(nil, /Skipping duplicate ORCID for source person person-a/) do
+      import(batch.with(people: [ input ]))
+    end
     assert_equal 2, Person.count
     assert_nil Person.find_by!(name: "Current source name").orcid
     assert_equal "Earlier name", existing.reload.name
@@ -17,8 +19,11 @@ class Imports::PersonIdentityImportTest < ActiveSupport::TestCase
   test "the first of two new accounts keeps the ORCID on repeat imports" do
     first = batch.people.sole.with(attributes: { name: "Same person", orcid: "0000-0002-1825-0097" })
     second = first.with(external_id: "person-b")
-    import(batch.with(people: [ first, second ]))
-    import(batch.with(people: [ second, first ]))
+    [ [ first, second ], [ second, first ] ].each do |people|
+      assert_output(nil, /Skipping duplicate ORCID for source person person-b/) do
+        import(batch.with(people: people))
+      end
+    end
     assert_equal 2, Person.count
     ids = SourceIdentifier.where(record_type: "Person")
     assert_equal first.attributes[:orcid], ids.find_by!(external_id: first.external_id).record.orcid

@@ -1,8 +1,6 @@
 module Imports
   # Persists translated records without knowing the external payload format. The caller owns the transaction.
   class BatchImport
-    delegate :skipped_orcids, to: :@people
-
     def initialize(batch:, import_run: nil)
       @batch = batch
       if import_run && (batch.source.any? { |key, value| import_run.public_send(key) != value } ||

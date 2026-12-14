@@ -2,10 +2,7 @@ module Imports
   # Source IDs establish identity. An asserted ORCID can flag a conflict,
   # but cannot authorize linking another source identity to an existing person.
   class PersonIdentity
-    attr_reader :skipped_orcids
-
     def initialize(identities:, people:)
-      @skipped_orcids = []
       @identities = identities
       @people_by_orcid = Person.where(orcid: people.filter_map { |row| normalized_orcid(row) }).index_by(&:orcid)
     end
@@ -30,8 +27,7 @@ module Imports
       holder = @people_by_orcid[orcid]
       return orcid unless holder && holder != sourced
 
-      skipped_orcids << { orcid: orcid, skipped_source_id: row.external_id.to_s, holder_person_id: holder.id,
-        holder_source_ids: @identities.source_ids(holder) }
+      warn "Skipping duplicate ORCID for source person #{row.external_id}. Already assigned to FAIR Station person #{holder.id}."
       nil
     end
 

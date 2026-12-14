@@ -14,22 +14,6 @@ class Imports::Rams::ImportEvidenceTest < ActiveSupport::TestCase
     assert_equal @rows["visits"], snapshot.fetch("visits").fetch("data")
   end
 
-  test "repeat archives identify both RAMS accounts involved in a skipped ORCID" do
-    owner = @rows["projects"].first.fetch("owner")
-    @rows["projects"].last["applicant"] = owner.merge("id" => 700, "orcid" => "https://orcid.org/#{owner.fetch('orcid')}")
-    2.times do
-      result = sync
-      assert_equal 1, result.fetch(:skipped_orcid_count)
-      receipt = ImportRun.find(result.fetch(:import_run_id))
-      assert_equal Digest::SHA256.file(receipt.metadata_path).hexdigest, receipt.metadata_sha256
-      claim = JSON.parse(File.read(receipt.metadata_path)).fetch("skipped_orcids").sole
-      assert_equal owner.fetch("orcid"), claim.fetch("orcid")
-      assert_equal "700", claim.fetch("skipped_source_id")
-      assert_equal [ owner.fetch("id").to_s ], claim.fetch("holder_source_ids")
-      assert_equal team_membership.person.id, claim.fetch("holder_person_id")
-    end
-  end
-
   test "snapshot write failure prevents import" do
     file = File.join(@evidence_directory, "not-a-directory")
     File.write(file, "occupied")
