@@ -10,3 +10,14 @@ Metrics/MethodLength:
 Metrics/ClassLength:
   Enabled: true
   Max: 100
+
+# Rails declares each named test as a block. Ignore blocks for other methods.
+Metrics/BlockLength:
+  Enabled: true
+  Include:
+    - 'test/**/*_test.rb'
+  AllowedPatterns:
+    - '\A(?!test\z)'
+  Max: 10
+  # Keep fixture literals and assertion arguments readable across multiple lines.
+  CountAsOne: [array, hash, heredoc, method_call]
