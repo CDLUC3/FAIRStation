@@ -34,6 +34,19 @@ class CandidateMatchTest < ActiveSupport::TestCase
     assert_equal({ "terms" => [ "regeneration" ] }, match.evidence)
   end
 
+  test "a saved OpenAlex lead can still be reviewed without a research activity" do
+    source = { "source_system" => "openalex", "source_instance" => "api.openalex.org" }
+    @output.source_identifiers.create!(**source, external_id: "W42")
+    evidence = source.merge("source_id" => "W42", "signals" => [ { "signal" => "station_name", "excerpt" => "Quail Ridge" } ])
+    match = @station.candidate_matches.create!(output: @output, score: 4, evidence: evidence).reload
+
+    match.record_review!(status: "confirmed", score: match.score, evidence: match.evidence)
+    match.reload
+
+    assert_equal [ "confirmed", 4, evidence ], [ match.review_status, match.reviewed_score, match.reviewed_evidence ]
+    assert_equal "W42", match.output.source_identifiers.sole.external_id
+  end
+
   test "a station gets one lead for an output across projects or public discovery" do
     attributes = { station_id: @station.id, output_id: @output.id, score: 1, evidence: [ "Matching title" ] }
     match = CandidateMatch.create!(attributes)

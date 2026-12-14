@@ -19,6 +19,13 @@ reuse the same records. Reruns preserve curated station metadata. Reserve
 selection scopes an import. FAIR Station controls access to the resulting
 data. See [source imports](source_imports.md) for the RAMS workflow.
 
+## Output discovery and enrichment
+
+Use research activities to build queries against the DMP works index in
+OpenSearch. Keep OpenAlex identifiers on existing outputs so a future
+enrichment step can look up full text for known works. FAIR Station does
+not currently retrieve full text.
+
 ## Deferred: build and deployment
 
 AWS hosting is deferred until the research workflow is ready to deploy. The
