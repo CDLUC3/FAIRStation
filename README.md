@@ -77,3 +77,26 @@ Seed first so the match run can reuse the curated outputs by DOI. If OpenAlex
 owns the DOI before Zotero imports it, the Zotero importer can create a separate
 output without a DOI. Reconciling existing identities across the providers needs
 its own follow-up.
+
+## Build a works query for one activity
+
+```sh
+bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]'
+```
+
+Use local database IDs for a station and one of its research activities. The
+task prints an offline OpenSearch request body for the [DMP matcher works
+index](https://github.com/CDLUC3/dmptool-works-matching/blob/9599b7a019a6ae86aae34e90dc67b1fddeffea33/python/dmpworks/opensearch/mappings/works-mapping.json).
+A work qualifies if an author matches an explicit PI’s ORCID, or if an author
+matches an explicit PI’s full display name and the work’s title or abstract
+mentions either the station name or a multiword phrase from the activity’s
+taxonomic keywords. Separate taxonomic phrases with commas, semicolons, pipes,
+or newlines. Station name and activity title matches boost ranking.
+
+In OpenSearch results, `matched_queries` includes `pi_name_with_context` when
+the PI name and supporting station or taxonomic phrase both match. A hit can
+also match `pi_orcid_<person_id>`. An ORCID match alone identifies an author
+and still needs review before linking the work to the activity.
+
+When the activity has a start date, publication dates must be on or after it.
+Insufficient evidence produces an explanation on stderr and a nonzero exit.
