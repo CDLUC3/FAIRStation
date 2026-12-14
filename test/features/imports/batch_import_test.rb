@@ -12,7 +12,10 @@ class Imports::BatchImportTest < ActiveSupport::TestCase
     assert_equal "researcher", activity.activity_people.sole.role
     import(batch(title: "Refreshed activity"))
     assert_equal "Refreshed activity", activity.reload.title
-    assert_import_counts
+    assert_equal 1, ResearchActivity.count
+    assert_equal 1, Person.count
+    assert_equal 1, ActivityPerson.count
+    assert_equal 4, SourceIdentifier.count
   end
 
   test "station selections share identities within an installation" do
@@ -81,14 +84,5 @@ class Imports::BatchImportTest < ActiveSupport::TestCase
     activity = batch.activities.sole.with(attributes: batch.activities.sole.attributes.merge(thesis_title: title))
     import(batch.with(activities: [ activity ]))
     assert_equal title, ResearchActivity.sole.thesis_title
-  end
-
-  private
-
-  def assert_import_counts
-    assert_equal 1, ResearchActivity.count
-    assert_equal 1, Person.count
-    assert_equal 1, ActivityPerson.count
-    assert_equal 4, SourceIdentifier.count
   end
 end

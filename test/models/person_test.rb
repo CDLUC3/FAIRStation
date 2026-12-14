@@ -15,7 +15,10 @@ class PersonTest < ActiveSupport::TestCase
     assert_not_equal first.id, second.id
 
     activity = ResearchActivity.create!(stations: [ Station.create!(name: "Quail Ridge") ])
-    link_people(activity, [ first, second ])
+    [ first, second ].each do |person|
+      activity.activity_people.create!(person: person)
+      person.source_identifiers.create!(source_system: "rams", source_instance: "ucnature", external_id: person.id.to_s)
+    end
     assert_equal [ first, second ], activity.people.order(:id).to_a
   end
 
@@ -41,14 +44,5 @@ class PersonTest < ActiveSupport::TestCase
     assert_equal person, identifier.record
     person.destroy!
     assert_not SourceIdentifier.exists?(identifier.id)
-  end
-
-  private
-
-  def link_people(activity, people)
-    people.each do |person|
-      activity.activity_people.create!(person: person)
-      person.source_identifiers.create!(source_system: "rams", source_instance: "ucnature", external_id: person.id.to_s)
-    end
   end
 end

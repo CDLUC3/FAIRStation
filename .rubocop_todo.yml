@@ -6,7 +6,31 @@
 # Note that changes in the inspected code, or installation of new
 # versions of RuboCop, may require this file to be generated again.
 
-# Offense count: 7
+# Offense count: 27
+# Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
+# AllowedMethods: refine
+Metrics/BlockLength:
+  Exclude:
+    - 'test/clients/open_alex/client_test.rb'
+    - 'test/clients/rams/client_test.rb'
+    - 'test/clients/zotero/client_test.rb'
+    - 'test/features/imports/batch_import_test.rb'
+    - 'test/features/imports/rams/adapter_test.rb'
+    - 'test/features/imports/rams/import_evidence_test.rb'
+    - 'test/features/imports/rams/import_scope_test.rb'
+    - 'test/features/imports/rams/import_workflow_test.rb'
+    - 'test/features/imports/rams/project_assignment_test.rb'
+    - 'test/features/imports/rams/project_membership_test.rb'
+    - 'test/features/imports/zotero_library_test.rb'
+    - 'test/features/imports/zotero_outputs_test.rb'
+    - 'test/features/matching/save_station_leads_test.rb'
+    - 'test/features/matching/station_preview_test.rb'
+    - 'test/models/candidate_match_test.rb'
+    - 'test/models/person_test.rb'
+    - 'test/models/research_activity_test.rb'
+    - 'test/models/source_identifier_test.rb'
+
+# Offense count: 8
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
   Exclude:
@@ -16,4 +40,5 @@ Metrics/MethodLength:
     - 'db/migrate/20261105152108_create_stations.rb'
     - 'db/migrate/20261109161315_create_research_activity_models.rb'
     - 'db/migrate/20261118213810_create_import_runs.rb'
+    - 'test/clients/rams/client_test.rb'
     - 'test/support/rams_collections.rb'
