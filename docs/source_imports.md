@@ -107,10 +107,32 @@ installation to find the local record. If a project visits two reserves, importi
 the second reserve adds a station link to the same activity. Existing station
 metadata stays intact. Reruns refresh mapped fields and reassign project roles
 when RAMS reports a change. The imported-record count includes existing records
-processed in that run. A conflicting ORCID rolls back the import.
+processed in that run. If another person already has an asserted ORCID, the importer skips that field
+and imports the account and its project links by RAMS ID. When two new accounts
+claim the same ORCID, the first one imported keeps it. The archive retains both
+assertions for review. An attempt to replace an existing ORCID with a different,
+unclaimed one still rolls back the import.
 
-**On success**, the task prints the local archive path under
-`tmp/source-imports/run-*`. An `ImportRun` receipt commits with the imported
+For RAMS account cleanup, list distinct skipped ORCID assignments across
+successful syncs for the connection:
+
+```sh
+bin/rails 'rams:duplicate_orcids[ucnature]'
+```
+
+Each line records the normalized ORCID, the skipped RAMS user ID, the FAIR
+Station person who held it, and that person’s known RAMS IDs in this
+installation. An empty holder ID list means the local person had no linked
+account in this installation. These are historical observations, including
+cases since corrected upstream. Verify the accounts and their memberships in
+RAMS before consolidating them. Each run with skipped assignments writes them under
+`skipped_orcids` in its private `retrieval.json`. RAMS stores each new run
+under `~/.local/share/fair-station/rams-imports/`, outside the checkout.
+Back up this directory along with the database to retain the cleanup history
+across machine loss. The report follows the paths on import receipts, including
+older archives still at their original locations.
+
+**On success**, the task prints the full path to the run directory. An `ImportRun` receipt commits with the imported
 records and records the source, reserve, sync timestamps, archive paths, and
 checksums. Source identifiers link the records to that receipt. A failed import
 leaves the last successful sync time intact.

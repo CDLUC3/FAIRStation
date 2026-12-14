@@ -1,6 +1,8 @@
 module Imports
   # Persists translated records without knowing the external payload format. The caller owns the transaction.
   class BatchImport
+    delegate :skipped_orcids, to: :@people
+
     def initialize(batch:, import_run: nil)
       @batch = batch
       if import_run && (batch.source.any? { |key, value| import_run.public_send(key) != value } ||
@@ -29,8 +31,8 @@ module Imports
     end
 
     def import_person(row)
-      existing = @people.resolve(row)
-      attributes = { name: row.attributes.fetch(:name), orcid: Person.normalize_value_for(:orcid, row.attributes.fetch(:orcid)) || existing&.orcid }
+      existing, orcid = @people.resolve(row)
+      attributes = { name: row.attributes.fetch(:name), orcid: orcid }
       person = persist(Person, existing, attributes)
       @records.identify(person, row.external_id)
       @people.remember(person)

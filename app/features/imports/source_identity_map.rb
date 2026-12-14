@@ -9,6 +9,8 @@ module Imports
 
     def find(type, id) = @identifiers[key(type.name, id)]&.record
 
+    def source_ids(record) = record.source_identifiers.where(@source).order(:external_id).pluck(:external_id)
+
     def fetch(type, id)
       find(type, id) || raise(Error, "Missing #{type.name} for source ID #{id}")
     end

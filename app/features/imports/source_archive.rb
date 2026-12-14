@@ -19,10 +19,14 @@ module Imports
       raise
     end
 
+    def record_skipped_orcids(path, metadata, claims)
+      write_json(path, metadata.merge(skipped_orcids: claims), flags: File::TRUNC)
+    end
+
     private
 
-    def write_json(path, value)
-      File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+    def write_json(path, value, flags: File::CREAT | File::EXCL)
+      File.open(path, File::WRONLY | flags, 0o600) do |file|
         file.write(JSON.pretty_generate(value))
         file.flush
         file.fsync
