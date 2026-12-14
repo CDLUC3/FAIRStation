@@ -36,7 +36,7 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     assert_equal 1, context.dig(:bool, :minimum_should_match)
     station, taxon = context.dig(:bool, :should)
     assert_equal @station.name, station.dig(:bool, :filter).sole.dig(:multi_match, :query)
-    assert_equal Matching::WorksQuery::TaxonomicPhrases.clauses("Vitreum fictum").sole, taxon
+    assert_equal Matching::WorksQuery::KeywordPhrases.taxa("Vitreum fictum").sole, taxon
   end
 
   test "an undated activity without a title keeps only the station boost" do

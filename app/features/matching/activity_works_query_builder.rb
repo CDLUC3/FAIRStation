@@ -22,18 +22,22 @@ module Matching
     end
 
     def qualifying_evidence
-      pis = @activity.people.where(activity_people: { is_principal_investigator: true }).order(:id).to_a
+      roles = @activity.activity_people.where(is_principal_investigator: true).order(:person_id, :id).preload(:person)
+      memberships = roles.group_by(&:person)
+      pis = memberships.keys
       raise InsufficientEvidence, "Matching requires an explicit PI." if pis.empty?
 
       orcids = pis.filter_map { |person| WorksQuery::AuthorOrcid.clause(person) }
       names = pis.map { |person| WorksQuery::AuthorName.clause(person) }
-      taxa = WorksQuery::TaxonomicPhrases.clauses(@activity.taxonomic_keywords)
+      institutions = memberships.filter_map { |person, roles| WorksQuery::PiInstitution.clause(person, roles) }
 
-      any_of([ *orcids, name_with_context(names, taxa) ])
+      any_of([ *orcids, name_with_context(names, institutions) ])
     end
 
-    def name_with_context(names, taxa)
-      context = any_of([ station_filter, *taxa ])
+    def name_with_context(names, institutions)
+      taxa = WorksQuery::KeywordPhrases.taxa(@activity.taxonomic_keywords)
+      keywords = WorksQuery::KeywordPhrases.project(@activity.keywords)
+      context = any_of([ station_filter, *taxa, *keywords, *institutions ])
       { bool: { _name: "pi_name_with_context", must: [ any_of(names), context ] } }
     end
 

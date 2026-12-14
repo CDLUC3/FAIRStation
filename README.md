@@ -87,16 +87,28 @@ bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]'
 Use local database IDs for a station and one of its research activities. The
 task prints an offline OpenSearch request body for the [DMP matcher works
 index](https://github.com/CDLUC3/dmptool-works-matching/blob/9599b7a019a6ae86aae34e90dc67b1fddeffea33/python/dmpworks/opensearch/mappings/works-mapping.json).
-A work qualifies if an author matches an explicit PI’s ORCID, or if an author
-matches an explicit PI’s full display name and the work’s title or abstract
-mentions either the station name or a multiword phrase from the activity’s
-taxonomic keywords. Separate taxonomic phrases with commas, semicolons, pipes,
-or newlines. Station name and activity title matches boost ranking.
+A work qualifies if an author matches an explicit PI’s ORCID. Otherwise, an
+author must match an explicit PI’s full display name and the work must have
+at least one of the following.
 
-In OpenSearch results, `matched_queries` includes `pi_name_with_context` when
-the PI name and supporting station or taxonomic phrase both match. A hit can
-also match `pi_orcid_<person_id>`. An ORCID match alone identifies an author
-and still needs review before linking the work to the activity.
+- The station name in its title or abstract
+- A multiword taxonomic or project keyword phrase in its title or abstract
+- An institution listed for that PI on this activity in RAMS
+
+Separate keywords with commas, semicolons, pipes, or newlines. Project keywords
+use the first 12 distinct phrases of up to six words with at least two words
+containing three consecutive letters. Single terms and email addresses are
+ignored. Station name and activity title matches boost ranking. Project keyword
+and institution filters add no score of their own.
+
+For each PI membership, match the ROR ID if available, otherwise the exact
+normalized institution name. The index lists institutions for the entire work.
+A coauthor may have supplied the affiliation. Review the evidence before
+attributing a work to a project, even when the PI’s ORCID matches.
+
+In `matched_queries`, `pi_name_with_context` identifies the full name and context
+condition. Look for `project_keyword_<index>` or `pi_name_with_institution_<person_id>`
+to identify the new evidence. A hit can also match `pi_orcid_<person_id>`.
 
 When the activity has a start date, publication dates must be on or after it.
 Insufficient evidence produces an explanation on stderr and a nonzero exit.

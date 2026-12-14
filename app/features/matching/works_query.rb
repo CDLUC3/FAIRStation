@@ -1,6 +1,6 @@
 module Matching::WorksQuery
   def self.author(name, query)
-    { nested: { path: "authors", query: query, _name: name } }
+    { nested: { path: "authors", query: query, _name: name }.compact }
   end
 
   def self.text_phrase(name, phrase)
