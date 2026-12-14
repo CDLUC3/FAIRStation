@@ -23,14 +23,19 @@ module Matching
 
     def qualifying_evidence
       pis = @activity.people.where(activity_people: { is_principal_investigator: true }).order(:id).to_a
+      raise InsufficientEvidence, "Matching requires an explicit PI." if pis.empty?
+
       orcids = pis.filter_map { |person| WorksQuery::AuthorOrcid.clause(person) }
       names = pis.map { |person| WorksQuery::AuthorName.clause(person) }
       taxa = WorksQuery::TaxonomicPhrases.clauses(@activity.taxonomic_keywords)
 
-      evidence = any_of([ *orcids, all_of(any_of(names), any_of(taxa)) ].compact)
-      return evidence if evidence
+      name_with_context = all_of(any_of(names), any_of([ station_filter, *taxa ]))
+      any_of([ *orcids, name_with_context ])
+    end
 
-      raise InsufficientEvidence, "Matching requires an explicit PI with an ORCID or a PI name and a multiword taxonomic phrase."
+    def station_filter
+      # Score and label the station only once, in ranking_clauses, including for ORCID-only matches.
+      { bool: { filter: [ WorksQuery.text_phrase(nil, @station.name) ] } }
     end
 
     def ranking_clauses
@@ -55,11 +60,11 @@ module Matching
     end
 
     def all_of(*clauses)
-      { bool: { must: clauses } } if clauses.all?
+      { bool: { must: clauses } }
     end
 
     def any_of(clauses)
-      { bool: { should: clauses, minimum_should_match: 1 } } if clauses.any?
+      { bool: { should: clauses, minimum_should_match: 1 } }
     end
   end
 end

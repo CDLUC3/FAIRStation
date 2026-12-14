@@ -8,34 +8,53 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     @activity.activity_people.create!(person: @pi, role: "faculty", is_principal_investigator: true)
   end
 
-  test "exact ORCID qualifies independently of text and dates" do
+  test "exact ORCID qualifies without a text match and keeps the station boost" do
     @pi.update!(orcid: "0000-0000-0000-001X")
     @activity.activity_people.create!(person: @pi, role: "survey lead", is_principal_investigator: true)
     criteria = build.fetch(:query).fetch(:bool)
     group = criteria.fetch(:must).sole.fetch(:bool)
     assert_equal 1, group.fetch(:minimum_should_match)
-    author = group.fetch(:should).sole.fetch(:nested)
+    assert_equal 2, group.fetch(:should).size
+    author = group.fetch(:should).first.fetch(:nested)
     assert_equal "authors", author[:path]
     assert_equal [ @pi.orcid, "https://orcid.org/#{@pi.orcid}" ], author.dig(:query, :terms, "authors.orcid")
     assert_equal [ "station_name" ], criteria[:should].map { |q| q.dig(:multi_match, :_name) }
     assert_not criteria.key?(:filter)
   end
 
-  test "name and taxon are both required while station and title only score" do
+  test "PI name and station qualify without an ORCID or taxonomic phrase" do
+    @activity.update!(title: "Fen survey", taxonomic_keywords: "moss, fern", start_date: "2022-04-01")
+    criteria = build.fetch(:query).fetch(:bool)
+    pair = criteria[:must].sole.dig(:bool, :should).sole
+    names, context = pair.dig(:bool, :must)
+    assert_equal @pi.name, names.dig(:bool, :should).sole.dig(:nested, :query, :term, "authors.full.keyword")
+    station = context.dig(:bool, :should).sole.dig(:bool, :filter).sole.fetch(:multi_match)
+    assert_equal [ "Glass Fen", "phrase", %w[title abstract_text] ], station.values_at(:query, :type, :fields)
+    assert_not station.key?(:_name)
+    assert_equal %w[station_name activity_title], criteria[:should].map { |q| q.dig(:multi_match, :_name) }
+    assert_equal "2022-04-01", criteria[:filter].sole.dig(:range, :publication_date, :gte)
+  end
+
+  test "either the station or a taxonomic phrase can support an exact PI name" do
     @activity.update!(title: "Fen survey", taxonomic_keywords: " moss ; Vitreum fictum ", start_date: "2022-04-01")
     criteria = build.fetch(:query).fetch(:bool)
     pair = criteria[:must].sole.dig(:bool, :should).sole
-    names, taxa = pair.dig(:bool, :must)
+    names, context = pair.dig(:bool, :must)
     author = names.dig(:bool, :should).sole.fetch(:nested)
     assert_equal @pi.name, author.dig(:query, :term, "authors.full.keyword")
     assert_equal "authors", author[:path]
-    phrase = taxa.dig(:bool, :should).sole.fetch(:multi_match)
+    assert_equal 1, context.dig(:bool, :minimum_should_match)
+    station, taxon = context.dig(:bool, :should)
+    assert_equal @station.name, station.dig(:bool, :filter).sole.dig(:multi_match, :query)
+    phrase = taxon.fetch(:multi_match)
+    assert_equal "taxon_0", phrase[:_name]
     assert_equal [ "Vitreum fictum", "phrase", %w[title abstract_text] ], phrase.values_at(:query, :type, :fields)
     assert_equal [ @station.name, @activity.title ], criteria[:should].map { |q| q.dig(:multi_match, :query) }
     assert_equal "2022-04-01", criteria[:filter].sole.dig(:range, :publication_date, :gte)
   end
 
   test "generic text and a non-PI ORCID cannot qualify" do
+    @activity.activity_people.sole.update!(is_principal_investigator: false)
     @activity.update!(title: "Fen survey", taxonomic_keywords: "moss, fern")
     person = Person.create!(name: "Kit Fen", orcid: "0000-0000-0000-002X")
     @activity.activity_people.create!(person:, role: "PI", is_principal_investigator: false)

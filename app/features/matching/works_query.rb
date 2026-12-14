@@ -4,6 +4,6 @@ module Matching::WorksQuery
   end
 
   def self.text_phrase(name, phrase)
-    { multi_match: { query: phrase, fields: %w[title abstract_text], type: "phrase", _name: name } }
+    { multi_match: { query: phrase, fields: %w[title abstract_text], type: "phrase", _name: name }.compact }
   end
 end
