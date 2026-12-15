@@ -107,7 +107,13 @@ installation to find the local record. If a project visits two reserves, importi
 the second reserve adds a station link to the same activity. Existing station
 metadata stays intact. Reruns refresh mapped fields and reassign project roles
 when RAMS reports a change. The imported-record count includes existing records
-processed in that run. A conflicting ORCID rolls back the import.
+processed in that run.
+
+If another person already holds an ORCID, the importer warns on stderr and
+skips only that field. Both accounts keep their project links. When two new
+accounts claim the same ORCID, the first one imported keeps it. The source
+snapshot preserves the original claims. A different, unclaimed ORCID for a
+person who already has one still rolls back the import.
 
 **On success**, the task prints the local archive path under
 `tmp/source-imports/run-*`. An `ImportRun` receipt commits with the imported

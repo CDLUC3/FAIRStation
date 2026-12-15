@@ -29,8 +29,8 @@ module Imports
     end
 
     def import_person(row)
-      existing = @people.resolve(row)
-      attributes = { name: row.attributes.fetch(:name), orcid: Person.normalize_value_for(:orcid, row.attributes.fetch(:orcid)) || existing&.orcid }
+      existing, orcid = @people.resolve(row)
+      attributes = { name: row.attributes.fetch(:name), orcid: orcid }
       person = persist(Person, existing, attributes)
       @records.identify(person, row.external_id)
       @people.remember(person)

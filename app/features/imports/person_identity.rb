@@ -9,12 +9,11 @@ module Imports
 
     def resolve(row)
       sourced = @identities.find(Person, row.external_id)
-      orcid = normalized_orcid(row)
-      matched = @people_by_orcid[orcid] if orcid
-      if (matched && matched != sourced) || (sourced&.orcid && orcid && sourced.orcid != orcid)
+      orcid = available_orcid(row, sourced)
+      if sourced&.orcid && orcid && sourced.orcid != orcid
         raise Error, "ORCID identity conflict for source person #{row.external_id}"
       end
-      sourced
+      [ sourced, orcid || sourced&.orcid ]
     end
 
     def remember(person)
@@ -22,6 +21,15 @@ module Imports
     end
 
     private
+
+    def available_orcid(row, sourced)
+      orcid = normalized_orcid(row)
+      holder = @people_by_orcid[orcid]
+      return orcid unless holder && holder != sourced
+
+      warn "Skipping duplicate ORCID for source person #{row.external_id}. Already assigned to FAIR Station person #{holder.id}."
+      nil
+    end
 
     def normalized_orcid(row) = Person.normalize_value_for(:orcid, row.attributes.fetch(:orcid))
   end

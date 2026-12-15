@@ -14,16 +14,14 @@ class Imports::Rams::ProjectAssignmentTest < ActiveSupport::TestCase
     assert_empty ResearchActivity.all
   end
 
-  test "rejects an ORCID already held by another person and removes the archive" do
+  test "imports the person and membership when another person has the asserted ORCID" do
     existing = Person.create!(name: "Earlier name", orcid: "0000-0002-1825-0097")
-
-    assert_raises(Imports::Error) { sync }
-
-    assert_equal [ existing ], Person.all.to_a
-    assert_equal "Earlier name", existing.reload.name
-    assert_empty existing.source_identifiers
-    assert_empty ResearchActivity.all
-    assert_empty Dir.children(@evidence_directory)
+    assert_output(nil, /Skipping duplicate ORCID for source person 27/) { sync }
+    assert_nil team_membership.person.orcid
+    assert_not_equal existing, team_membership.person
+    assert_equal "0000-0002-1825-0097", existing.reload.orcid
+    snapshot = JSON.parse(File.read(ImportRun.sole.snapshot_path))
+    assert_equal existing.orcid, snapshot.fetch("team_memberships").fetch("data").sole.dig("user", "orcid")
   end
 
   test "rolls back the import when a known user's ORCID changes" do
