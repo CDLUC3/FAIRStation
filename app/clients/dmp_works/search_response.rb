@@ -1,12 +1,12 @@
 module DmpWorks
-  module Preview
+  module SearchResponse
     module_function
 
     def build(payload, track_total: true)
       validate_search!(payload)
       page = payload.fetch(:hits)
       total, relation = match_count(page) if track_total || page.key?(:total)
-      { total:, total_relation: relation, took_ms: payload.fetch(:took), hits: page.fetch(:hits).map { |hit| preview_hit(hit) } }
+      { total:, total_relation: relation, took_ms: payload.fetch(:took), hits: page.fetch(:hits).map { |hit| extract_hit(hit) } }
     end
 
     def validate_search!(payload)
@@ -27,16 +27,16 @@ module DmpWorks
       [ count, relation ]
     end
 
-    def preview_hit(hit)
+    def extract_hit(hit)
       unless hit in { _id: String => id, _score: Numeric | nil => score, _source: Hash => source }
         raise Client::Error, "Invalid OpenSearch hit."
       end
       work = source.slice(:doi, :title, :publication_date, :work_type)
-      work[:authors] = preview_authors(source[:authors]) if source.key?(:authors)
+      work[:authors] = extract_authors(source[:authors]) if source.key?(:authors)
       { id:, score:, **work, **evidence(hit) }
     end
 
-    def preview_authors(authors)
+    def extract_authors(authors)
       return if authors.nil?
       raise Client::Error, "Invalid OpenSearch authors." unless authors.is_a?(Array) && authors.all?(Hash)
 
