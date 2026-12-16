@@ -4,7 +4,7 @@ class DmpWorks::ClientTest < ActiveSupport::TestCase
   ENDPOINT = "https://vpc-example.us-west-2.es.amazonaws.com"
   COMPLETE = { took: 12, timed_out: false, _shards: { total: 2, successful: 2, failed: 0 },
                hits: { total: { value: 0, relation: "eq" }, hits: [] } }
-  EMPTY_PREVIEW = { total: 0, total_relation: "eq", took_ms: 12, hits: [] }
+  EMPTY_RESPONSE = { total: 0, total_relation: "eq", took_ms: 12, hits: [] }
 
   setup do
     @stubs = Faraday::Adapter::Test::Stubs.new
@@ -25,7 +25,7 @@ class DmpWorks::ClientTest < ActiveSupport::TestCase
     stub_search(COMPLETE)
     default_client = DmpWorks::Client.new(endpoint: ENDPOINT, region: "us-west-2", adapter: [ :test, @stubs ],
                                           credentials: Aws::Credentials.new("example", "secret"))
-    assert_equal EMPTY_PREVIEW, default_client.search({})
+    assert_equal EMPTY_RESPONSE, default_client.search({})
     @stubs.verify_stubbed_calls
   ensure
     ENV["DMP_WORKS_INDEX"] = previous_index
@@ -38,9 +38,9 @@ class DmpWorks::ClientTest < ActiveSupport::TestCase
     end
   end
 
-  test "passes the requested total tracking option through to the preview" do
+  test "passes the requested total tracking option through to the search response" do
     stub_search(COMPLETE.merge(hits: { hits: [] }))
-    assert_equal EMPTY_PREVIEW.merge(total: nil, total_relation: nil), client.search("track_total_hits" => false)
+    assert_equal EMPTY_RESPONSE.merge(total: nil, total_relation: nil), client.search("track_total_hits" => false)
   end
 
   test "signs the exact JSON sent to the selected index with temporary credentials" do
@@ -51,7 +51,7 @@ class DmpWorks::ClientTest < ActiveSupport::TestCase
       assert_signed_request(env)
       [ 200, {}, COMPLETE.to_json ]
     end
-    assert_equal EMPTY_PREVIEW, client(index: "works-v1").search(document)
+    assert_equal EMPTY_RESPONSE, client(index: "works-v1").search(document)
     @stubs.verify_stubbed_calls
   end
 
@@ -62,12 +62,12 @@ class DmpWorks::ClientTest < ActiveSupport::TestCase
     assert_raises(DmpWorks::Client::Error) { client(index: "works/other") }
   end
 
-  test "a connection failure cannot produce an empty preview" do
+  test "a connection failure cannot produce an empty result" do
     @stubs.post("/works-index/_search") { raise Faraday::TimeoutError }
     assert_raises(DmpWorks::Client::Error) { client.search({}) }
   end
 
-  test "failed and partial responses cannot produce an empty preview" do
+  test "failed and partial responses cannot produce an empty result" do
     [ COMPLETE.merge(timed_out: true), COMPLETE.merge(terminated_early: true),
       COMPLETE.merge(_shards: { total: 2, successful: 1, failed: 1 }), {}, nil ].each do |payload|
       stub_search(payload)

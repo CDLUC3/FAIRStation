@@ -1,9 +1,9 @@
 require "test_helper"
 
-class DmpWorks::PreviewTest < ActiveSupport::TestCase
+class DmpWorks::SearchResponseTest < ActiveSupport::TestCase
   COMPLETE = { took: 12, timed_out: false, _shards: { total: 2, successful: 2, failed: 0 },
                hits: { total: { value: 0, relation: "eq" }, hits: [] } }
-  EMPTY_PREVIEW = { total: 0, total_relation: "eq", took_ms: 12, hits: [] }
+  EMPTY_RESPONSE = { total: 0, total_relation: "eq", took_ms: 12, hits: [] }
 
   test "returns ranked works with author evidence and the exact total across pages" do
     work = { doi: "10.1234/test", title: "Fen", publication_date: "2020-01-01", work_type: "article" }
@@ -13,24 +13,24 @@ class DmpWorks::PreviewTest < ActiveSupport::TestCase
     payload = page([ hit, { _id: "W2", _score: nil, _source: { title: "Moss" } } ], total: 42)
     first = { id: "W1", score: 18.72, **work, authors: [ author ], **evidence }
     second = { id: "W2", score: nil, title: "Moss", matched_queries: [], highlight: {} }
-    assert_equal({ total: 42, total_relation: "eq", took_ms: 12, hits: [ first, second ] }, DmpWorks::Preview.build(payload))
+    assert_equal({ total: 42, total_relation: "eq", took_ms: 12, hits: [ first, second ] }, DmpWorks::SearchResponse.build(payload))
   end
 
   test "a page with no results can still report a lower bound on the number of matches" do
     payload = page([], total: 10_000, relation: "gte")
-    assert_equal EMPTY_PREVIEW.merge(total: 10_000, total_relation: "gte"), DmpWorks::Preview.build(payload)
+    assert_equal EMPTY_RESPONSE.merge(total: 10_000, total_relation: "gte"), DmpWorks::SearchResponse.build(payload)
   end
 
   test "an untracked count is distinct from a zero count" do
     payload = COMPLETE.merge(hits: { hits: [] })
-    assert_equal EMPTY_PREVIEW.merge(total: nil, total_relation: nil), DmpWorks::Preview.build(payload, track_total: false)
+    assert_equal EMPTY_RESPONSE.merge(total: nil, total_relation: nil), DmpWorks::SearchResponse.build(payload, track_total: false)
   end
 
   test "rejects invalid counts, missing timing and incomplete shard results" do
     [ COMPLETE.merge(took: nil), COMPLETE.merge(_shards: { total: 2, successful: 1, failed: 0 }),
       COMPLETE.merge(hits: { hits: [] }), COMPLETE.merge(hits: { hits: [], total: { value: -1, relation: "eq" } }),
       COMPLETE.merge(hits: { hits: [], total: { value: 2, relation: "unknown" } }) ].each do |payload|
-      assert_raises(DmpWorks::Client::Error) { DmpWorks::Preview.build(payload) }
+      assert_raises(DmpWorks::Client::Error) { DmpWorks::SearchResponse.build(payload) }
     end
   end
 
@@ -39,7 +39,7 @@ class DmpWorks::PreviewTest < ActiveSupport::TestCase
     [ hit.except(:_source), hit.except(:_id), hit.merge(_score: "bad"), hit.merge(_source: { authors: [ nil ] }),
       hit.merge(matched_queries: "bad"), hit.merge(highlight: { title: "bad" }) ].each do |invalid|
       payload = page([ invalid ], total: 1)
-      assert_raises(DmpWorks::Client::Error) { DmpWorks::Preview.build(payload) }
+      assert_raises(DmpWorks::Client::Error) { DmpWorks::SearchResponse.build(payload) }
     end
   end
 

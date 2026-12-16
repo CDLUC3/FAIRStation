@@ -6,7 +6,7 @@ require "json"
 require "socket"
 require "timeout"
 require_relative "../app/clients/dmp_works/client"
-require_relative "../app/clients/dmp_works/preview"
+require_relative "../app/clients/dmp_works/search_response"
 
 ENV["AWS_PROFILE"] ||= "uc3-dev-ops"
 ENV["AWS_REGION"] = "us-west-2"

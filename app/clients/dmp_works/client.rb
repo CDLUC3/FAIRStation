@@ -21,7 +21,7 @@ module DmpWorks
       response = @connection.post(@url.request_uri, body, signed_headers(body))
       raise Error, "OpenSearch returned HTTP #{response.status}." unless response.success?
 
-      preview(response.body, document)
+      parse_response(response.body, document)
     rescue Faraday::Error => error
       raise Error, "OpenSearch connection failed (#{error.class})."
     end
@@ -53,9 +53,9 @@ module DmpWorks
       headers.merge(signature.headers)
     end
 
-    def preview(body, document)
+    def parse_response(body, document)
       track_total = document.fetch(:track_total_hits) { document["track_total_hits"] }
-      Preview.build(JSON.parse(body.to_s, symbolize_names: true), track_total: track_total != false)
+      SearchResponse.build(JSON.parse(body.to_s, symbolize_names: true), track_total: track_total != false)
     rescue JSON::ParserError
       raise Error, "Invalid JSON in OpenSearch response."
     end
