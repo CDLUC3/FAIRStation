@@ -8,6 +8,16 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
     @activity.activity_people.create!(person: @pi, role: "faculty", is_principal_investigator: true)
   end
 
+  test "requests up to 100 works for review" do
+    assert_equal 100, build.fetch(:size)
+  end
+
+  test "requests institution names and ROR IDs for each work" do
+    fields = build.fetch(:_source)
+    assert_includes fields, "institutions.name"
+    assert_includes fields, "institutions.ror"
+  end
+
   test "a PI with multiple roles gives one ORCID alternative to the name and context match" do
     @pi.update!(orcid: "0000-0000-0000-001X")
     @activity.activity_people.create!(person: @pi, role: "survey lead", is_principal_investigator: true)

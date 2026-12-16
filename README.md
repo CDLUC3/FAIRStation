@@ -73,3 +73,51 @@ to identify the new evidence. A hit can also match `pi_orcid_<person_id>`.
 
 When the activity has a start date, publication dates must be on or after it.
 Insufficient evidence produces an explanation on stderr and a nonzero exit.
+
+## Preview matching works for one activity
+
+From a host with network access to the private OpenSearch domain, set the
+domain origin and signing region. The development domain uses the default index
+`works-index`. Set `DMP_WORKS_INDEX` to override it for another deployment.
+The AWS SDK uses its default credential chain. For an SSO profile, sign in before running the task.
+
+```sh
+export AWS_PROFILE=my-profile
+aws sso login --profile "$AWS_PROFILE"
+export AWS_REGION=us-west-2
+export DMP_WORKS_ENDPOINT=https://your-domain.us-west-2.es.amazonaws.com
+export DMP_WORKS_INDEX=works-index
+bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
+```
+
+If your SSO session expires, run `aws sso login --profile "$AWS_PROFILE"`
+again. In ECS, the SDK uses the application's task role. The client obtains
+the SDK credential provider from the STS client configuration and signs
+each search with its current credentials.
+
+### Reading the preview
+
+The activity query requests the first 100 works in relevance order. The
+preview prints a JSON object. For example, a completed search with no
+matches might print the following.
+
+```json
+{ "total": 0, "total_relation": "eq", "took_ms": 12, "hits": [] }
+```
+
+- `total` counts matching works across pages. `total_relation` is `eq` for an
+  exact count or `gte` for a lower bound. Both are `null` when a custom query
+  disables total tracking and OpenSearch omits the count.
+- `took_ms` measures search time reported by OpenSearch. It excludes local
+  setup and network time.
+- `hits` contains the requested page in OpenSearch order. An empty page can
+  still have a positive total, for example when testing a query with `"size": 0`.
+  Each hit includes the document `id`, relevance `score` (nullable), named
+  matches in `matched_queries`, and text fragments in `highlight`. Available
+  source fields include `doi`, `title`, `publication_date`, `work_type`,
+  `authors` with names (`full`) and ORCIDs (`orcid`), and `institutions` with
+  names (`name`) and ROR IDs (`ror`). Institutions are listed for the whole
+  work, so a matching institution may belong to a coauthor.
+
+The preview only reads station and activity data. A provider failure or
+incomplete search exits nonzero.
