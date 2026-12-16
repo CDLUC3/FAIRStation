@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Run CodeBuild's Bash against a local tag with simulated Docker and ECR.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+ruby -ryaml -e 'puts YAML.load_file("buildspec.yaml").dig("phases", "build", "commands", 0)' > "$work/build.sh"
+cd "$work"
+git init -q
+echo 1.2.0 > version.txt
+git add version.txt
+git -c user.name=Test -c user.email=test@example.com commit -qm fixture
+git tag v1.2.0
+CODEBUILD_RESOLVED_SOURCE_VERSION=$(git rev-parse HEAD)
+export CODEBUILD_RESOLVED_SOURCE_VERSION REPOSITORY_URI=registry/rails REPOSITORY_NAME=rails
+export expected_digest
+expected_digest=sha256:$(printf '%064d' 1)
+
+aws() {
+  case "$1 $2" in
+    'ecr batch-get-image')
+      if [[ $8 == 'images[0].imageManifest' ]]; then
+        echo manifest
+      elif [[ $6 == imageTag=sha-* && -f pushed ]]; then
+        echo "$expected_digest"
+      elif [[ $6 == imageTag=v1.2.0 && -f released ]]; then
+        cat released
+      else
+        echo None
+      fi ;;
+    'ecr get-login-password') echo fake ;;
+    'ecr put-image')
+      [[ $6 == v1.2.0 && $8 == "$expected_digest" && ${10} == manifest && ! -e released ]] || return 1
+      echo "$expected_digest" > released ;;
+    *) return 1 ;;
+  esac
+}
+docker() {
+  case "$1" in
+    login) cat >/dev/null ;;
+    build) [[ "$*" == *"linux/arm64"* && ! -f pushed ]] ;;
+    push) [[ "$2" == "registry/rails:sha-$CODEBUILD_RESOLVED_SOURCE_VERSION" ]] && touch pushed ;;
+    *) return 1 ;;
+  esac
+}
+export -f aws docker
+bash build.sh
+[[ $(<released) == "$expected_digest" && $(<source-commit.txt) == "$CODEBUILD_RESOLVED_SOURCE_VERSION" ]] || exit 1
+[[ $(<release-tag.txt) == v1.2.0 ]] || exit 1
+bash build.sh
+echo other > released
+if bash build.sh 2>/dev/null; then exit 1; fi
+echo "$expected_digest" > released
+git -c user.name=Test -c user.email=test@example.com commit --allow-empty -qm untagged
+if CODEBUILD_RESOLVED_SOURCE_VERSION=$(git rev-parse HEAD) bash build.sh 2>/dev/null; then exit 1; fi
+echo "Build, retry, tag collision and untagged commit checks passed."

@@ -1,0 +1,51 @@
+version: 0.2
+env:
+  shell: bash
+phases:
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        commit=${CODEBUILD_RESOLVED_SOURCE_VERSION:-}
+        release="v$(<version.txt)"
+        if [[ ! "$commit" =~ ^[0-9a-f]{40}$ || "$(git rev-parse HEAD)" != "$commit" ||
+              ! "$release" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo 'Expected a release commit and a semantic version.' >&2
+          exit 1
+        fi
+        ref="refs/tags/$release"
+        if ! git show-ref --verify --quiet "$ref"; then
+          git fetch --no-tags origin "$ref:$ref"
+        fi
+        if [[ "$(git rev-parse --verify "$ref^{commit}")" != "$commit" ]]; then
+          echo "The release tag does not point to the checked-out commit." >&2
+          exit 1
+        fi
+        commit_tag="sha-$commit"
+        image() {
+          aws ecr batch-get-image --repository-name "$REPOSITORY_NAME" \
+            --image-ids "imageTag=$1" --query "$2" --output text
+        }
+        digest=$(image "$commit_tag" 'images[0].imageId.imageDigest')
+        if [[ "$digest" == None || -z "$digest" ]]; then
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY_URI%%/*}"
+          docker build --platform linux/arm64 --provenance=false -t "$REPOSITORY_URI:$commit_tag" .
+          docker push "$REPOSITORY_URI:$commit_tag"
+          digest=$(image "$commit_tag" 'images[0].imageId.imageDigest')
+        fi
+        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+        existing=$(image "$release" 'images[0].imageId.imageDigest')
+        if [[ "$existing" == None || -z "$existing" ]]; then
+          manifest=$(image "$commit_tag" 'images[0].imageManifest')
+          aws ecr put-image --repository-name "$REPOSITORY_NAME" --image-tag "$release" \
+            --image-digest "$digest" --image-manifest "$manifest" --query 'image.imageId'
+        elif [[ "$existing" != "$digest" ]]; then
+          echo "The immutable release tag already identifies another image." >&2
+          exit 1
+        fi
+        printf '%s\n' "$commit" > source-commit.txt
+        printf '%s\n' "$release" > release-tag.txt
+artifacts:
+  files:
+    - source-commit.txt
+    - release-tag.txt

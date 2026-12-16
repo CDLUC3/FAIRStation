@@ -52,8 +52,9 @@ already in the required format. Review it like any other PR.
 
 After releasable PRs land on `main`, Release Please opens or updates a release PR
 against `main`. Review the version and changelog, then squash-merge it. That
-publishes the GitHub release and tag. A deployment workflow may trigger on the
-published release; until one exists, publishing a release changes no runtime.
+publishes the GitHub release and tag. Publishing a tag starts image
+build and dev database preparation. Web promotion is a separate operator action.
+See [release images and deployment](architecture_decisions.md#release-images-and-deployment).
 
 ## Rules
 
