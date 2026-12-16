@@ -2,80 +2,90 @@ require "test_helper"
 
 class DmpWorks::ClientTest < ActiveSupport::TestCase
   ENDPOINT = "https://vpc-example.us-west-2.es.amazonaws.com"
-  COMPLETE = { timed_out: false, _shards: { total: 2, successful: 2, failed: 0 }, hits: { hits: [] } }
+  COMPLETE = { took: 12, timed_out: false, _shards: { total: 2, successful: 2, failed: 0 },
+               hits: { total: { value: 0, relation: "eq" }, hits: [] } }
+  EMPTY_PREVIEW = { total: 0, total_relation: "eq", took_ms: 12, hits: [] }
 
-  # Exercise Net::HTTP configuration and the real signer, capturing only the wire request.
-  class Transport < Net::HTTP
-    attr_accessor :reply
-    attr_reader :sent
+  setup do
+    @stubs = Faraday::Adapter::Test::Stubs.new
+  end
 
-    def request(request)
-      @sent = request
-      reply
+  def client(**options)
+    DmpWorks::Client.new(endpoint: ENDPOINT, region: "us-west-2", index: "works-index", **options,
+                         credentials: Aws::Credentials.new("example", "secret", "token"),
+                         adapter: [ :test, @stubs ])
+  end
+
+  def stub_search(payload, status: 200)
+    @stubs.post("/works-index/_search") { [ status, {}, payload.to_json ] }
+  end
+
+  test "defaults to works-index and accepts a completed empty response" do
+    previous_index = ENV.delete("DMP_WORKS_INDEX")
+    stub_search(COMPLETE)
+    default_client = DmpWorks::Client.new(endpoint: ENDPOINT, region: "us-west-2", adapter: [ :test, @stubs ],
+                                          credentials: Aws::Credentials.new("example", "secret"))
+    assert_equal EMPTY_PREVIEW, default_client.search({})
+    @stubs.verify_stubbed_calls
+  ensure
+    ENV["DMP_WORKS_INDEX"] = previous_index
+  end
+
+  test "missing and malformed response bodies raise client errors" do
+    [ nil, "{bad" ].each do |body|
+      @stubs.post("/works-index/_search") { [ 200, {}, body ] }
+      assert_raises(DmpWorks::Client::Error) { client.search({}) }
     end
   end
 
-  def client(payload, status: Net::HTTPOK, tunnel_port: nil, **options)
-    response = status.new("1.1", status == Net::HTTPOK ? "200" : "403", "")
-    response.define_singleton_method(:body) { payload.to_json }
-    factory = ->(*args) { @connection = Transport.new(*args) }
-    client = build_client(factory, tunnel_port, **options)
-    @connection.reply = response
-    client
+  test "passes the requested total tracking option through to the preview" do
+    stub_search(COMPLETE.merge(hits: { hits: [] }))
+    assert_equal EMPTY_PREVIEW.merge(total: nil, total_relation: nil), client.search("track_total_hits" => false)
   end
 
-  def build_client(factory, tunnel_port, **options)
-    DmpWorks::Client.new(endpoint: ENDPOINT, region: "us-west-2", **options,
-                         credentials: Aws::Credentials.new("example", "secret", "token"),
-                         transport: factory, tunnel_port:)
-  end
-
-  test "returns named matches and highlights with the work" do
-    hit = { _source: { doi: "10.1234/test", title: "Fen", publication_date: "2020-01-01" },
-            matched_queries: [ "pi_name_with_context", "project_keyword_0" ], highlight: { title: [ "<em>Fen</em>" ] } }
-    hits = client(COMPLETE.merge(hits: { hits: [ hit ] })).search({})
-    assert_equal hit[:_source].merge(hit.except(:_source)), hits.sole
-  end
-
-  test "uses the loopback tunnel and verifies TLS for the remote domain" do
-    client(COMPLETE, tunnel_port: "9443").search({})
-    assert_equal "127.0.0.1", @connection.ipaddr
-    assert_equal 9443, @connection.port
-    assert_equal URI(ENDPOINT).host, @connection.address
-    assert_predicate @connection, :use_ssl?
-    assert_equal OpenSSL::SSL::VERIFY_PEER, @connection.verify_mode
-    assert @connection.verify_hostname
-  end
-
-  test "signs the exact search body for the remote domain over a loopback tunnel" do
+  test "signs the exact JSON sent to the selected index with temporary credentials" do
     document = { query: { match_all: {} } }
-    client(COMPLETE, tunnel_port: "9443", index: "works-v1").search(document)
-    request = @connection.sent
-    assert_equal "/works-v1/_search", request.path
-    assert_equal "POST", request.method
-    assert_equal JSON.generate(document), request.body
-    assert_equal URI(ENDPOINT).host, request["host"]
-    assert_equal "token", request["x-amz-security-token"]
-    assert_match %r{/us-west-2/es/aws4_request}, request["authorization"]
-    assert_equal Digest::SHA256.hexdigest(request.body), request["x-amz-content-sha256"]
+    @stubs.post("/works-v1/_search") do |env|
+      assert_equal ENDPOINT, env.url.origin
+      assert_equal JSON.generate(document), env.body
+      assert_signed_request(env)
+      [ 200, {}, COMPLETE.to_json ]
+    end
+    assert_equal EMPTY_PREVIEW, client(index: "works-v1").search(document)
+    @stubs.verify_stubbed_calls
   end
 
-  test "completed empty response on direct HTTPS" do
-    previous_index = ENV.delete("DMP_WORKS_INDEX")
-    assert_empty client(COMPLETE).search({})
-    assert_equal "/works-index/_search", @connection.sent.path
-    assert_nil @connection.ipaddr
-    assert_equal 443, @connection.port
-  ensure
-    ENV["DMP_WORKS_INDEX"] = previous_index
+  test "rejects invalid domains and index names before searching" do
+    [ "http://example.org", "#{ENDPOINT}:65536", "#{ENDPOINT}/path", "#{ENDPOINT}?q=test" ].each do |endpoint|
+      assert_raises(DmpWorks::Client::Error) { client(endpoint:) }
+    end
+    assert_raises(DmpWorks::Client::Error) { client(index: "works/other") }
+  end
+
+  test "a connection failure cannot produce an empty preview" do
+    @stubs.post("/works-index/_search") { raise Faraday::TimeoutError }
+    assert_raises(DmpWorks::Client::Error) { client.search({}) }
   end
 
   test "failed and partial responses cannot produce an empty preview" do
     [ COMPLETE.merge(timed_out: true), COMPLETE.merge(terminated_early: true),
       COMPLETE.merge(_shards: { total: 2, successful: 1, failed: 1 }), {}, nil ].each do |payload|
-      assert_raises(DmpWorks::Client::Error) { client(payload).search({}) }
+      stub_search(payload)
+      assert_raises(DmpWorks::Client::Error) { client.search({}) }
     end
-    error = assert_raises(DmpWorks::Client::Error) { client({}, status: Net::HTTPForbidden).search({}) }
+    stub_search({}, status: 403)
+    error = assert_raises(DmpWorks::Client::Error) { client.search({}) }
     assert_match(/403/, error.message)
+  end
+
+  private
+
+  def assert_signed_request(env)
+    headers = env.request_headers
+    assert_equal "application/json", headers["Content-Type"]
+    assert_equal URI(ENDPOINT).host, headers["Host"]
+    assert_equal "token", headers["x-amz-security-token"]
+    assert_match %r{/us-west-2/es/aws4_request}, headers["Authorization"]
+    assert_equal Digest::SHA256.hexdigest(env.body), headers["x-amz-content-sha256"]
   end
 end
