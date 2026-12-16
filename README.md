@@ -54,7 +54,8 @@ Robin Fen, it also accepts an author such as Robin Lee Fen if that author’s
 given name and surname match. Each part must contain only letters, with
 optional internal hyphens or apostrophes, to use this fallback.
 
-Either kind of name match requires at least one of the following.
+A PI name contributes one point whether the full name, the two parts, or
+both match. Either kind of name match requires at least one of the following.
 
 - The station name in its title or abstract
 - A multiword taxonomic or project keyword phrase in its title or abstract
