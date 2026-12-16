@@ -25,9 +25,8 @@ class Imports::PersonIdentityImportTest < ActiveSupport::TestCase
       end
     end
     assert_equal 2, Person.count
-    ids = SourceIdentifier.where(record_type: "Person")
-    assert_equal first.attributes[:orcid], ids.find_by!(external_id: first.external_id).record.orcid
-    assert_nil ids.find_by!(external_id: second.external_id).record.orcid
+    assert_equal first.attributes[:orcid], imported_person(first).orcid
+    assert_nil imported_person(second).orcid
   end
 
   test "a known source identity can refresh attributes without an ORCID merge" do
@@ -48,5 +47,11 @@ class Imports::PersonIdentityImportTest < ActiveSupport::TestCase
     assert_raises(Imports::Error) { import(batch.with(people: [ conflicting ])) }
     assert_equal "Person", Person.sole.name
     assert_equal "0000-0002-1825-0097", Person.sole.orcid
+  end
+
+  private
+
+  def imported_person(input)
+    SourceIdentifier.find_by!(record_type: "Person", external_id: input.external_id).record
   end
 end
