@@ -1,8 +1,15 @@
 require "test_helper"
 
 class Matching::WorksQuery::ActivityTopicTest < ActiveSupport::TestCase
-  test "blank topic fields leave the existing title boost alone" do
-    assert_empty Matching::WorksQuery::ActivityTopic.clauses(ResearchActivity.new(title: "Survey", keywords: " "))
+  test "blank activity text adds no topic clauses" do
+    assert_empty Matching::WorksQuery::ActivityTopic.clauses(ResearchActivity.new(title: " ", keywords: "\n"))
+  end
+
+  test "a title alone supplies topic terms and shared two-word phrases" do
+    activity = ResearchActivity.new(title: "Survey of peat moss", keywords: " ")
+    terms, phrases = Matching::WorksQuery::ActivityTopic.clauses(activity)
+    assert_equal activity.title, terms.dig(:more_like_this, :like)
+    assert_equal "peat moss", phrases.dig(:dis_max, :queries).sole.dig(:match_phrase, :title)
   end
 
   test "selects distinctive terms and matches distinct adjacent title phrases" do

@@ -5,9 +5,9 @@ module Matching::WorksQuery
     MAX_TITLE_PHRASES = 64
 
     def self.clauses(activity)
-      return [] if activity.description.blank? && activity.keywords.blank?
+      text = [ activity.title, activity.keywords, activity.description ].compact_blank.join("\n")
+      return [] if text.blank?
 
-      text = [ activity.title, activity.keywords, activity.description ].compact.join("\n")
       phrases = title_phrases(text)
       clauses = [ { more_like_this: { fields: %w[title abstract_text], like: text, min_term_freq: 1, min_doc_freq: 2,
         max_query_terms: MAX_QUERY_TERMS, minimum_should_match: "1", _name: "activity_topic" } } ]

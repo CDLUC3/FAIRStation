@@ -58,9 +58,9 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   test "station and activity title boost ranking with an inclusive start date filter" do
     @activity.update!(title: "Fen survey", start_date: "2022-04-01")
     criteria = build.dig(:query, :bool)
-    boosts = criteria[:should].pluck(:multi_match)
-    assert_equal %w[station_name activity_title], boosts.pluck(:_name)
-    assert_equal [ @station.name, @activity.title ], boosts.pluck(:query)
+    assert_includes criteria[:should], Matching::WorksQuery.text_phrase("station_name", @station.name)
+    assert_includes criteria[:should], Matching::WorksQuery.text_phrase("activity_title", @activity.title)
+    assert_equal @activity.title, criteria[:should].pluck(:more_like_this).compact.sole.fetch(:like)
     assert_equal "2022-04-01", criteria[:filter].sole.dig(:range, :publication_date, :gte)
   end
 
