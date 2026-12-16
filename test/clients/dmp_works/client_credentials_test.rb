@@ -7,15 +7,13 @@ class DmpWorks::ClientCredentialsTest < ActiveSupport::TestCase
                          adapter: [ :test, Faraday::Adapter::Test::Stubs.new ])
   end
 
-  test "an invalid SSO session during credential discovery gives login guidance" do
-    sdk = Class.new do
-      def self.new(region:)
-        raise Aws::Errors::InvalidSSOCredentials
-      end
-    end
+  test "credential discovery preserves the original AWS error" do
+    failure = Aws::Errors::InvalidSSOCredentials.new("SSO session expired")
+    sdk = Class.new
+    sdk.define_singleton_method(:new) { |region:| raise failure }
+
     stub_const(Aws::STS, :Client, sdk) do
-      error = assert_raises(DmpWorks::Client::Error) { client }
-      assert_includes error.message, "aws sso login"
+      assert_same failure, assert_raises(Aws::Errors::InvalidSSOCredentials) { client }
     end
   end
 
@@ -31,18 +29,18 @@ class DmpWorks::ClientCredentialsTest < ActiveSupport::TestCase
     end
   end
 
-  test "an expired SSO token during signing gives an actionable error" do
+  test "signing preserves the original credential refresh error" do
+    failure = Aws::Errors::InvalidSSOToken.new("Token refresh failed")
     provider = Object.new
-    def provider.credentials
-      raise Aws::Errors::InvalidSSOToken, "sensitive provider details"
-    end
-    error = assert_raises(DmpWorks::Client::Error) { client(credentials: provider).search({}) }
-    assert_includes error.message, "aws sso login"
-    refute_includes error.message, "sensitive provider details"
+    provider.define_singleton_method(:credentials) { raise failure }
+
+    error = assert_raises(Aws::Errors::InvalidSSOToken) { client(credentials: provider).search({}) }
+    assert_same failure, error
   end
 
-  test "unusable signing credentials produce a client error" do
-    error = assert_raises(DmpWorks::Client::Error) { client(credentials: Aws::Credentials.new(nil, nil)).search({}) }
-    assert_includes error.message, "profile or role"
+  test "unusable signing credentials propagate the SigV4 error" do
+    assert_raises(Aws::Sigv4::Errors::MissingCredentialsError) do
+      client(credentials: Aws::Credentials.new(nil, nil)).search({})
+    end
   end
 end

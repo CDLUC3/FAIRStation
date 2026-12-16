@@ -13,7 +13,7 @@ module DmpWorks
       @connection = Faraday.new(url: @url, request: { open_timeout: 5, read_timeout: 30 }) do |connection|
         connection.adapter(*adapter)
       end
-      @signer = with_credential_errors { signer(region, credentials) }
+      @signer = signer(region, credentials)
     end
 
     def search(document)
@@ -49,19 +49,8 @@ module DmpWorks
 
     def signed_headers(body)
       headers = { "content-type" => "application/json" }
-      signature = with_credential_errors do
-        @signer.sign_request(http_method: "POST", url: @url, body:, headers:)
-      end
+      signature = @signer.sign_request(http_method: "POST", url: @url, body:, headers:)
       headers.merge(signature.headers)
-    end
-
-    def with_credential_errors
-      yield
-    rescue Aws::Errors::InvalidSSOCredentials, Aws::Errors::InvalidSSOToken, Aws::SSO::Errors::UnauthorizedException
-      raise Error, "AWS SSO session expired or invalid. Run aws sso login for your AWS profile and retry."
-    rescue Aws::Errors::MissingCredentialsError, Aws::Sigv4::Errors::MissingCredentialsError, Aws::Errors::NoSuchProfileError,
-           Aws::Errors::NoSourceCredentialsError, Aws::Errors::ServiceError, Seahorse::Client::NetworkingError
-      raise Error, "AWS credentials unavailable. Check your AWS profile or role."
     end
 
     def preview(body, document)
