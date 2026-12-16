@@ -9,6 +9,7 @@ module Matching
 
     def build
       {
+        size: 100,
         _source: %w[doi title publication_date work_type authors.full authors.orcid],
         query: { bool: criteria },
         highlight: { fields: { title: {}, abstract_text: {} } }

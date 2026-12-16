@@ -97,7 +97,8 @@ each search with its current credentials.
 
 ### Reading the preview
 
-The task prints a JSON object. For example, a completed search with no
+The activity query requests the first 100 works in relevance order. The
+preview prints a JSON object. For example, a completed search with no
 matches might print the following.
 
 ```json
