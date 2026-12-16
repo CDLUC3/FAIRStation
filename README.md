@@ -129,7 +129,7 @@ export DMP_WORKS_INDEX=works-index
 bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
 ```
 
-### Search the dev index from a laptop
+### Search the dev index from your local development environment
 
 Install the AWS CLI and its [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
 Use your UC3 dev SSO profile with access to the DMP Tool OpenSearch proxy and

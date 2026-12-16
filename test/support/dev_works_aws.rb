@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Stand-in AWS CLI for the laptop script. Runs in a private temporary directory.
+# Stand-in AWS CLI for the local development script. Runs in a private temporary directory.
 Dir.chdir(__dir__)
 $stdout.sync = true
 
