@@ -55,7 +55,8 @@ module DmpWorks
 
     def parse_response(body, document)
       track_total = document.fetch(:track_total_hits) { document["track_total_hits"] }
-      SearchResponse.build(JSON.parse(body.to_s, symbolize_names: true), track_total: track_total != false)
+      payload = JSON.parse(body.to_s, symbolize_names: true)
+      SearchResponse.new(payload, track_total: track_total != false).to_h
     rescue JSON::ParserError
       raise Error, "Invalid JSON in OpenSearch response."
     end

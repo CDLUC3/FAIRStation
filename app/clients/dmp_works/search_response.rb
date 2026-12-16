@@ -1,20 +1,26 @@
 module DmpWorks
-  module SearchResponse
-    module_function
-
-    def build(payload, track_total: true)
-      validate_search!(payload)
-      page = payload.fetch(:hits)
-      total, relation = match_count(page) if track_total || page.key?(:total)
-      { total:, total_relation: relation, took_ms: payload.fetch(:took), hits: page.fetch(:hits).map { |hit| extract_hit(hit) } }
+  class SearchResponse
+    def initialize(payload, track_total: true)
+      @payload = payload
+      @track_total = track_total
     end
 
-    def validate_search!(payload)
-      unless payload in { timed_out: false, took: Integer => took, hits: { hits: Array },
-                          _shards: { failed: 0, total: Integer => total, successful: Integer => successful } }
+    def to_h
+      validate_search!
+      page = @payload.fetch(:hits)
+      total, relation = match_count(page) if @track_total || page.key?(:total)
+      hits = page.fetch(:hits).map { |hit| extract_hit(hit) }
+      { total:, total_relation: relation, took_ms: @payload.fetch(:took), hits: }
+    end
+
+    private
+
+    def validate_search!
+      unless @payload in { timed_out: false, took: Integer => took, hits: { hits: Array },
+                           _shards: { failed: 0, total: Integer => total, successful: Integer => successful } }
         raise Client::Error, "Incomplete or invalid OpenSearch response. Check timeout and shard status."
       end
-      if took.negative? || total.negative? || total != successful || payload[:terminated_early] || payload.key?(:error)
+      if took.negative? || total.negative? || total != successful || @payload[:terminated_early] || @payload.key?(:error)
         raise Client::Error, "OpenSearch did not complete the search."
       end
     end

@@ -13,24 +13,28 @@ class DmpWorks::SearchResponseTest < ActiveSupport::TestCase
     payload = page([ hit, { _id: "W2", _score: nil, _source: { title: "Moss" } } ], total: 42)
     first = { id: "W1", score: 18.72, **work, authors: [ author ], **evidence }
     second = { id: "W2", score: nil, title: "Moss", matched_queries: [], highlight: {} }
-    assert_equal({ total: 42, total_relation: "eq", took_ms: 12, hits: [ first, second ] }, DmpWorks::SearchResponse.build(payload))
+    response = DmpWorks::SearchResponse.new(payload)
+    assert_equal({ total: 42, total_relation: "eq", took_ms: 12, hits: [ first, second ] }, response.to_h)
   end
 
   test "a page with no results can still report a lower bound on the number of matches" do
     payload = page([], total: 10_000, relation: "gte")
-    assert_equal EMPTY_RESPONSE.merge(total: 10_000, total_relation: "gte"), DmpWorks::SearchResponse.build(payload)
+    response = DmpWorks::SearchResponse.new(payload)
+    assert_equal EMPTY_RESPONSE.merge(total: 10_000, total_relation: "gte"), response.to_h
   end
 
   test "an untracked count is distinct from a zero count" do
     payload = COMPLETE.merge(hits: { hits: [] })
-    assert_equal EMPTY_RESPONSE.merge(total: nil, total_relation: nil), DmpWorks::SearchResponse.build(payload, track_total: false)
+    response = DmpWorks::SearchResponse.new(payload, track_total: false)
+    assert_equal EMPTY_RESPONSE.merge(total: nil, total_relation: nil), response.to_h
   end
 
   test "rejects invalid counts, missing timing and incomplete shard results" do
     [ COMPLETE.merge(took: nil), COMPLETE.merge(_shards: { total: 2, successful: 1, failed: 0 }),
       COMPLETE.merge(hits: { hits: [] }), COMPLETE.merge(hits: { hits: [], total: { value: -1, relation: "eq" } }),
       COMPLETE.merge(hits: { hits: [], total: { value: 2, relation: "unknown" } }) ].each do |payload|
-      assert_raises(DmpWorks::Client::Error) { DmpWorks::SearchResponse.build(payload) }
+      response = DmpWorks::SearchResponse.new(payload)
+      assert_raises(DmpWorks::Client::Error) { response.to_h }
     end
   end
 
@@ -39,7 +43,8 @@ class DmpWorks::SearchResponseTest < ActiveSupport::TestCase
     [ hit.except(:_source), hit.except(:_id), hit.merge(_score: "bad"), hit.merge(_source: { authors: [ nil ] }),
       hit.merge(matched_queries: "bad"), hit.merge(highlight: { title: "bad" }) ].each do |invalid|
       payload = page([ invalid ], total: 1)
-      assert_raises(DmpWorks::Client::Error) { DmpWorks::SearchResponse.build(payload) }
+      response = DmpWorks::SearchResponse.new(payload)
+      assert_raises(DmpWorks::Client::Error) { response.to_h }
     end
   end
 
