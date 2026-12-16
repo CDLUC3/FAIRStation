@@ -1,27 +1,28 @@
 require "aws-sdk-core"
-require "net/http"
+require "faraday"
 
 module DmpWorks
   class Client
     class Error < StandardError; end
 
     def initialize(endpoint: ENV["DMP_WORKS_ENDPOINT"], region: ENV["AWS_REGION"],
-                   index: ENV.fetch("DMP_WORKS_INDEX", "works-index"), tunnel_port: ENV["DMP_WORKS_TUNNEL_PORT"],
-                   credentials: nil, transport: Net::HTTP.method(:new))
+                   index: ENV.fetch("DMP_WORKS_INDEX", "works-index"),
+                   credentials: nil, adapter: Faraday.default_adapter)
       raise Error, "Invalid DMP_WORKS_INDEX." unless index.match?(/\A[a-z0-9][a-z0-9._-]*\z/)
       @url = search_url(endpoint, index)
-      @http = connection(transport, tunnel_port)
-      @signer = signer(region, credentials)
+      @connection = Faraday.new(url: @url, request: { open_timeout: 5, read_timeout: 30 }) do |connection|
+        connection.adapter(*adapter)
+      end
+      @signer = with_credential_errors { signer(region, credentials) }
     end
 
     def search(document)
-      response = @http.request(signed_request(document))
-      raise Error, "OpenSearch returned HTTP #{response.code}." unless response.is_a?(Net::HTTPSuccess)
+      body = JSON.generate(document)
+      response = @connection.post(@url.request_uri, body, signed_headers(body))
+      raise Error, "OpenSearch returned HTTP #{response.status}." unless response.success?
 
-      hits_from(JSON.parse(response.body, symbolize_names: true))
-    rescue JSON::ParserError
-      raise Error, "Invalid JSON in OpenSearch response."
-    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Net::HTTPBadResponse => error
+      preview(response.body, document)
+    rescue Faraday::Error => error
       raise Error, "OpenSearch connection failed (#{error.class})."
     end
 
@@ -29,8 +30,8 @@ module DmpWorks
 
     def search_url(endpoint, index)
       origin = URI.parse(endpoint.to_s)
-      unless origin.is_a?(URI::HTTPS) && origin.host.present? && [ "", "/" ].include?(origin.path) &&
-             !origin.userinfo && !origin.query && !origin.fragment
+      unless origin.is_a?(URI::HTTPS) && origin.host.present? && (1..65535).cover?(origin.port) &&
+             [ "", "/" ].include?(origin.path) && !origin.userinfo && !origin.query && !origin.fragment
         raise Error, "Set DMP_WORKS_ENDPOINT to the HTTPS origin of the OpenSearch domain."
       end
       origin + "/#{index}/_search"
@@ -38,56 +39,36 @@ module DmpWorks
       raise Error, "Invalid DMP_WORKS_ENDPOINT."
     end
 
-    def connection(transport, tunnel_port)
-      port = tunnel_port ? Integer(tunnel_port, 10, exception: false) : @url.port
-      raise Error, "Invalid connection port." unless (1..65535).cover?(port)
-      http = transport.call(@url.host, port, nil)
-      http.ipaddr = "127.0.0.1" if tunnel_port
-      configure_https(http)
-    end
-
-    def configure_https(http)
-      http.use_ssl = true
-      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-      http.verify_hostname = true
-      http.open_timeout = 5
-      http.read_timeout = 30
-      http
-    end
-
     def signer(region, credentials)
       raise Error, "Set AWS_REGION to the OpenSearch domain region." if region.blank?
-      credentials ||= Aws::CredentialProviderChain.new.resolve
+      # Use the SDK's configured provider without calling an STS operation.
+      credentials ||= Aws::STS::Client.new(region:).config.credentials
       raise Error, "AWS credentials unavailable. Check your AWS profile or role." unless credentials
       Aws::Sigv4::Signer.new(service: "es", region:, credentials_provider: credentials)
     end
 
-    def signed_request(document)
-      request = Net::HTTP::Post.new(@url.request_uri, "Content-Type" => "application/json")
-      request.body = JSON.generate(document)
-      signature = @signer.sign_request(http_method: "POST", url: @url, body: request.body,
-                                       headers: { "content-type" => request.content_type })
-      signature.headers.each { |name, value| request[name] = value }
-      request
+    def signed_headers(body)
+      headers = { "content-type" => "application/json" }
+      signature = with_credential_errors do
+        @signer.sign_request(http_method: "POST", url: @url, body:, headers:)
+      end
+      headers.merge(signature.headers)
     end
 
-    def hits_from(payload)
-      unless payload in { timed_out: false, _shards: { failed: 0, total: Integer => total, successful: Integer => successful },
-                          hits: { hits: Array => hits } }
-        raise Error, "Incomplete or invalid OpenSearch response. Check timeout and shard status."
-      end
-      if total != successful || payload[:terminated_early] || payload.key?(:error)
-        raise Error, "OpenSearch did not complete the search."
-      end
-
-      hits.map { |hit| preview_hit(hit) }
+    def with_credential_errors
+      yield
+    rescue Aws::Errors::InvalidSSOCredentials, Aws::Errors::InvalidSSOToken, Aws::SSO::Errors::UnauthorizedException
+      raise Error, "AWS SSO session expired or invalid. Run aws sso login for your AWS profile and retry."
+    rescue Aws::Errors::MissingCredentialsError, Aws::Sigv4::Errors::MissingCredentialsError, Aws::Errors::NoSuchProfileError,
+           Aws::Errors::NoSourceCredentialsError, Aws::Errors::ServiceError, Seahorse::Client::NetworkingError
+      raise Error, "AWS credentials unavailable. Check your AWS profile or role."
     end
 
-    def preview_hit(hit)
-      raise Error, "OpenSearch hit missing _source." unless hit in { _source: Hash => source }
-      source.slice(:doi, :title, :publication_date).merge(
-        matched_queries: hit.fetch(:matched_queries, []), highlight: hit.fetch(:highlight, {})
-      )
+    def preview(body, document)
+      track_total = document.fetch(:track_total_hits) { document["track_total_hits"] }
+      Preview.build(JSON.parse(body.to_s, symbolize_names: true), track_total: track_total != false)
+    rescue JSON::ParserError
+      raise Error, "Invalid JSON in OpenSearch response."
     end
   end
 end
