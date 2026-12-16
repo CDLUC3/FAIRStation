@@ -48,10 +48,13 @@ bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]'
 Use local database IDs for a station and one of its research activities. The
 task prints an offline OpenSearch request body for the [DMP matcher works
 index](https://github.com/CDLUC3/dmptool-works-matching/blob/9599b7a019a6ae86aae34e90dc67b1fddeffea33/python/dmpworks/opensearch/mappings/works-mapping.json).
-A work qualifies if an author matches an explicit PI’s ORCID. Otherwise, an
-author must match an explicit PI’s name and the work must have at least one
-of the following. A name matches the full display name or, for a simple
-two-part PI name, the given name and surname of the same indexed author.
+A work qualifies if an author matches an explicit PI’s ORCID. Otherwise,
+the query looks for the PI’s full display name. For a two-part name like
+Robin Fen, it also accepts an author such as Robin Lee Fen if that author’s
+given name and surname match. Each part must contain only letters, with
+optional internal hyphens or apostrophes, to use this fallback.
+
+Either kind of name match requires at least one of the following.
 
 - The station name in its title or abstract
 - A multiword taxonomic or project keyword phrase in its title or abstract

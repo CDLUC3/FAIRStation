@@ -1,6 +1,8 @@
 module Matching::WorksQuery
   # Keep the full display name and allow the indexed author to have middle names.
   module AuthorName
+    NAME_PART = /\A[[:alpha:]]+(?:[’'-][[:alpha:]]+)*\z/
+
     def self.clause(person, label: "pi_name")
       full = { term: { "authors.full.keyword" => person.name } }
       parts = exact_parts(person.name)
@@ -10,7 +12,7 @@ module Matching::WorksQuery
 
     def self.exact_parts(name)
       parts = name.squish.split
-      return unless parts.size == 2 && parts.all? { |part| part.match?(/\A[[:alpha:]’'-]+\z/) }
+      return unless parts.size == 2 && parts.all?(NAME_PART)
 
       given, surname = parts
       fields = [ { term: { "authors.given_name.keyword" => given } }, { term: { "authors.surname.keyword" => surname } } ]
