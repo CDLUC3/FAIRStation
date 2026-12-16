@@ -129,31 +129,6 @@ export DMP_WORKS_INDEX=works-index
 bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
 ```
 
-### Search the dev index from a laptop
-
-Install the AWS CLI and its [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
-Use your UC3 dev SSO profile with access to the DMP Tool OpenSearch proxy and
-the dev index. Run from the project root with the project's Ruby active.
-
-```sh
-export AWS_PROFILE=uc3-dev-ops
-aws sso login --profile "$AWS_PROFILE"
-bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]' | script/search-dev-works
-```
-
-Use station and activity IDs from your local database. Only the generated query
-is submitted to OpenSearch. To test connectivity without sending activity data,
-run a search that returns no documents.
-
-```sh
-echo '{"query":{"match_none":{}}}' | script/search-dev-works
-```
-
-The script checks the dev domain tag, opens a temporary Session Manager
-connection through the DMP Tool dev proxy, searches `works-index`, and closes
-the connection. It keeps the domain hostname for TLS and SigV4. The script
-also accepts a saved query via `script/search-dev-works < query.json`.
-
 If your SSO session expires, run `aws sso login --profile "$AWS_PROFILE"`
 again. In ECS, the SDK uses the application's task role. The client obtains
 the SDK credential provider from the STS client configuration and signs
@@ -161,7 +136,7 @@ each search with its current credentials.
 
 ### Reading the preview
 
-Both commands print a JSON object. For example, a completed search with no
+The task prints a JSON object. For example, a completed search with no
 matches might print the following.
 
 ```json
