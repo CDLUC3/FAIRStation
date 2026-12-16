@@ -7,7 +7,7 @@ issue [#31](https://github.com/CDLUC3/FAIRStation/issues/31).
 
 Server-rendered Rails keeps the application and frontend in one build and
 runtime. Development, test, and CI use MySQL to exercise the same SQL behavior
-we expect from the planned RDS deployment. See the
+we expect from the dev RDS deployment. See the
 [quickstart](../README.md#quickstart) for local setup.
 
 ## External sources
@@ -26,16 +26,17 @@ OpenSearch. Keep OpenAlex identifiers on existing outputs so a future
 enrichment step can look up full text for known works. FAIR Station does
 not currently retrieve full text.
 
-## Deferred: build and deployment
+## Release images and deployment
 
-AWS hosting is deferred until the research workflow is ready to deploy. The
-repo defines the [production image build](../Dockerfile).
+A Release Please version tag starts the [dev infrastructure pipeline](https://github.com/CDLUC3/fairstation-infrastructure).
+[CodeBuild](../buildspec.yaml) checks that the tag from `version.txt` points to
+the checked-out commit. It builds or reuses one ARM64 image, publishes its
+immutable commit and version tags, and passes `source-commit.txt` and
+`release-tag.txt` to the preparation stage. Run `script/test-buildspec` to
+exercise the build with a temporary Git repository and simulated ECR and Docker.
 
-- Follow the [UC3 RAMS infrastructure](https://github.com/CDLUC3/ngrams-infrastructure)
-  pattern of CodePipeline → CodeBuild → ECR → ECS Fargate. Provision separate
-  FAIR Station services, database, credentials, and certificate.
-- Use an AWS CodeConnections source triggered by a `v*` release tag. Build one
-  immutable image per release and prepare the database before starting the web
-  service.
-- Supply the Rails master key as the service's only runtime secret. Keep
-  application secrets in Rails encrypted credentials.
+Infrastructure runs `bin/rails db:prepare` and registers a matching task for
+the same digest. Publishing a tag can change the dev database while the old
+web service is still running. Use backward-compatible migrations. An operator
+selects a prepared image in Parameter Store for UC3 Autodeploy to roll out to
+ECS. Only the Rails master key is injected as a runtime secret.
