@@ -90,22 +90,56 @@ export DMP_WORKS_INDEX=works-index
 bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
 ```
 
-To connect from a laptop through an SSH host that can reach the private
-domain, keep this forward running in another terminal with the endpoint set.
+### Search the dev index from a laptop
+
+Install the AWS CLI and its [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
+Use your UC3 dev SSO profile with access to the DMP Tool OpenSearch proxy and
+the dev index. Run from the project root with the project's Ruby active.
 
 ```sh
-ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:9443:${DMP_WORKS_ENDPOINT#https://}:443" user@bastion
+export AWS_PROFILE=uc3-dev-ops
+aws sso login --profile "$AWS_PROFILE"
+bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]' | script/search-dev-works
 ```
 
-Run the same preview with the local socket port set.
+Use station and activity IDs from your local database. Only the generated query
+is submitted to OpenSearch. To test connectivity without sending activity data,
+run a search that returns no documents.
 
 ```sh
-DMP_WORKS_TUNNEL_PORT=9443 bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
+echo '{"query":{"match_none":{}}}' | script/search-dev-works
 ```
 
-Keep the real domain in `DMP_WORKS_ENDPOINT` for TLS hostname verification and
-SigV4 signing. The task submits the body printed by `matching:works_query` and
-prints the first page as JSON, including available DOI, title, publication date,
-named query matches, and highlighted fragments. A completed search with zero
-hits prints `[]`. A provider failure or incomplete search exits nonzero.
-The preview only reads station and activity data.
+The script checks the dev domain tag, opens a temporary Session Manager
+connection through the DMP Tool dev proxy, searches `works-index`, and closes
+the connection. It keeps the domain hostname for TLS and SigV4. The script
+also accepts a saved query via `script/search-dev-works < query.json`.
+
+If your SSO session expires, run `aws sso login --profile "$AWS_PROFILE"`
+again. In ECS, the SDK uses the application's task role. The client obtains
+the SDK credential provider from the STS client configuration and signs
+each search with its current credentials.
+
+### Reading the preview
+
+Both commands print a JSON object. For example, a completed search with no
+matches might print the following.
+
+```json
+{ "total": 0, "total_relation": "eq", "took_ms": 12, "hits": [] }
+```
+
+- `total` counts matching works across pages. `total_relation` is `eq` for an
+  exact count or `gte` for a lower bound. Both are `null` when a custom query
+  disables total tracking and OpenSearch omits the count.
+- `took_ms` measures search time reported by OpenSearch. It excludes local
+  setup and network time.
+- `hits` contains the requested page in OpenSearch order. An empty page can
+  still have a positive total, for example when testing a query with `"size": 0`.
+  Each hit includes the document `id`, relevance `score` (nullable), named
+  matches in `matched_queries`, and text fragments in `highlight`. Available
+  source fields include `doi`, `title`, `publication_date`, `work_type`, and
+  `authors` with names (`full`) and ORCIDs (`orcid`).
+
+The preview only reads station and activity data. A provider failure or
+incomplete search exits nonzero.
