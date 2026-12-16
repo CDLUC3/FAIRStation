@@ -17,6 +17,15 @@ class DmpWorks::SearchResponseTest < ActiveSupport::TestCase
     assert_equal({ total: 42, total_relation: "eq", took_ms: 12, hits: [ first, second ] }, response.to_h)
   end
 
+  test "keeps only names and ROR IDs for institutions listed on the work" do
+    institutions = [ { name: "Fen University", ror: "https://ror.org/012345678" }, { name: "Moss Institute" } ]
+    hit = { _id: "W1", _score: 1, _source: { institutions: institutions.map { |entry| entry.merge(extra: "omit") } },
+            matched_queries: [ "pi_name_with_institution_42" ] }
+    work = DmpWorks::SearchResponse.new(page([ hit ], total: 1)).to_h.fetch(:hits).sole
+    assert_equal institutions, work.fetch(:institutions)
+    assert_equal hit[:matched_queries], work.fetch(:matched_queries)
+  end
+
   test "a page with no results can still report a lower bound on the number of matches" do
     payload = page([], total: 10_000, relation: "gte")
     response = DmpWorks::SearchResponse.new(payload)
@@ -41,7 +50,8 @@ class DmpWorks::SearchResponseTest < ActiveSupport::TestCase
   test "rejects malformed works and evidence" do
     hit = { _id: "W1", _score: 1, _source: {} }
     [ hit.except(:_source), hit.except(:_id), hit.merge(_score: "bad"), hit.merge(_source: { authors: [ nil ] }),
-      hit.merge(matched_queries: "bad"), hit.merge(highlight: { title: "bad" }) ].each do |invalid|
+      hit.merge(_source: { institutions: [ nil ] }), hit.merge(matched_queries: "bad"),
+      hit.merge(highlight: { title: "bad" }) ].each do |invalid|
       payload = page([ invalid ], total: 1)
       response = DmpWorks::SearchResponse.new(payload)
       assert_raises(DmpWorks::Client::Error) { response.to_h }

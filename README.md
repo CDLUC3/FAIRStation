@@ -114,8 +114,10 @@ matches might print the following.
   still have a positive total, for example when testing a query with `"size": 0`.
   Each hit includes the document `id`, relevance `score` (nullable), named
   matches in `matched_queries`, and text fragments in `highlight`. Available
-  source fields include `doi`, `title`, `publication_date`, `work_type`, and
-  `authors` with names (`full`) and ORCIDs (`orcid`).
+  source fields include `doi`, `title`, `publication_date`, `work_type`,
+  `authors` with names (`full`) and ORCIDs (`orcid`), and `institutions` with
+  names (`name`) and ROR IDs (`ror`). Institutions are listed for the whole
+  work, so a matching institution may belong to a coauthor.
 
 The preview only reads station and activity data. A provider failure or
 incomplete search exits nonzero.

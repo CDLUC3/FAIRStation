@@ -38,15 +38,17 @@ module DmpWorks
         raise Client::Error, "Invalid OpenSearch hit."
       end
       work = source.slice(:doi, :title, :publication_date, :work_type)
-      work[:authors] = extract_authors(source[:authors]) if source.key?(:authors)
+      work[:authors] = extract_entries(source, :authors, :full, :orcid) if source.key?(:authors)
+      work[:institutions] = extract_entries(source, :institutions, :name, :ror) if source.key?(:institutions)
       { id:, score:, **work, **evidence(hit) }
     end
 
-    def extract_authors(authors)
-      return if authors.nil?
-      raise Client::Error, "Invalid OpenSearch authors." unless authors.is_a?(Array) && authors.all?(Hash)
+    def extract_entries(source, key, *fields)
+      entries = source.fetch(key)
+      return if entries.nil?
+      raise Client::Error, "Invalid OpenSearch #{key}." unless entries.is_a?(Array) && entries.all?(Hash)
 
-      authors.map { |author| author.slice(:full, :orcid) }
+      entries.map { |entry| entry.slice(*fields) }
     end
 
     def evidence(hit)
