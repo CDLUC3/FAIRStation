@@ -50,7 +50,6 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   end
 
   test "an undated activity without a title keeps only the station boost" do
-    @pi.update!(orcid: "0000-0000-0000-001X")
     criteria = build.dig(:query, :bool)
     assert_equal "station_name", criteria[:should].sole.dig(:multi_match, :_name)
     assert_not criteria.key?(:filter)
@@ -59,15 +58,24 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   test "station and activity title boost ranking with an inclusive start date filter" do
     @activity.update!(title: "Fen survey", start_date: "2022-04-01")
     criteria = build.dig(:query, :bool)
-    boosts = criteria[:should].pluck(:multi_match)
-    assert_equal %w[station_name activity_title], boosts.pluck(:_name)
-    assert_equal [ @station.name, @activity.title ], boosts.pluck(:query)
+    assert_includes criteria[:should], Matching::WorksQuery.text_phrase("station_name", @station.name)
+    assert_includes criteria[:should], Matching::WorksQuery.text_phrase("activity_title", @activity.title)
+    assert_equal @activity.title, criteria[:should].pluck(:more_like_this).compact.sole.fetch(:like)
     assert_equal "2022-04-01", criteria[:filter].sole.dig(:range, :publication_date, :gte)
+  end
+
+  test "project phrases filter eligibility while topic clauses score eligible works" do
+    @activity.update!(keywords: "drone survey")
+    _, context = name_and_context
+    filter = context.dig(:bool, :should).last.dig(:bool, :filter).sole
+    assert_equal Matching::WorksQuery.text_phrase(nil, "drone survey"), filter
+    boosts = build.dig(:query, :bool, :should)
+    assert_equal Matching::WorksQuery::ActivityTopic.clauses(@activity), boosts.drop(1)
   end
 
   test "generic text and a non-PI ORCID cannot qualify" do
     @activity.activity_people.sole.update!(is_principal_investigator: false)
-    @activity.update!(title: "Fen survey", taxonomic_keywords: "moss, fern")
+    @activity.update!(title: "Fen survey", description: "Peat moss habitats", taxonomic_keywords: "moss, fern")
     person = Person.create!(name: "Kit Fen", orcid: "0000-0000-0000-002X")
     @activity.activity_people.create!(person:, role: "PI", is_principal_investigator: false)
     assert_raises(Matching::ActivityWorksQueryBuilder::InsufficientEvidence) { build }
@@ -80,7 +88,6 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   end
 
   test "multiple roles and duplicate names cannot trigger the team boost" do
-    @pi.update!(orcid: "0000-0000-0000-001X")
     @activity.activity_people.create!(person: @pi, role: "owner")
     @activity.activity_people.create!(person: Person.create!(name: "Robin  Fen"), role: "applicant")
     assert_equal 1, build.dig(:query, :bool, :should).size
