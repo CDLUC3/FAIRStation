@@ -105,7 +105,7 @@ GEM
       net-http (~> 0.5)
     globalid (1.4.0)
       activesupport (>= 6.1)
-    honeybadger (6.10.2)
+    honeybadger (6.10.3)
       logger
       ostruct
     i18n (1.15.2)
@@ -360,7 +360,7 @@ CHECKSUMS
   faraday (2.15.1) sha256=8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   globalid (1.4.0) sha256=037f12fbf1d9d7a014d501c2d5c77356fd4ddd96d7a7991d6700bba96706f427
-  honeybadger (6.10.2) sha256=87243bd4eeb9e960f887462bdf384a6084a812a3492ba8247ae287cafe6fda97
+  honeybadger (6.10.3) sha256=76b0ad51d57feaf3838fe46cc5f1c4121e4a4e9a5819055fc6c42b34b5a898d2
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   importmap-rails (2.2.3) sha256=7101be2a4dc97cf1558fb8f573a718404c5f6bcfe94f304bf1f39e444feeb16a
   io-console (0.9.6) sha256=1df4aee1622ab6666cd0a5ae5ad9ccc77bddd32d6c3a325fa452011ef1e4b9c1
