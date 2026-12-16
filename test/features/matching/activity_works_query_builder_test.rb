@@ -50,7 +50,6 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   end
 
   test "an undated activity without a title keeps only the station boost" do
-    @pi.update!(orcid: "0000-0000-0000-001X")
     criteria = build.dig(:query, :bool)
     assert_equal "station_name", criteria[:should].sole.dig(:multi_match, :_name)
     assert_not criteria.key?(:filter)
@@ -89,7 +88,6 @@ class Matching::ActivityWorksQueryBuilderTest < ActiveSupport::TestCase
   end
 
   test "multiple roles and duplicate names cannot trigger the team boost" do
-    @pi.update!(orcid: "0000-0000-0000-001X")
     @activity.activity_people.create!(person: @pi, role: "owner")
     @activity.activity_people.create!(person: Person.create!(name: "Robin  Fen"), role: "applicant")
     assert_equal 1, build.dig(:query, :bool, :should).size
