@@ -6,12 +6,11 @@
 # Note that changes in the inspected code, or installation of new
 # versions of RuboCop, may require this file to be generated again.
 
-# Offense count: 27
+# Offense count: 23
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 # AllowedMethods: refine
 Metrics/BlockLength:
   Exclude:
-    - 'test/clients/open_alex/client_test.rb'
     - 'test/clients/rams/client_test.rb'
     - 'test/clients/zotero/client_test.rb'
     - 'test/features/imports/batch_import_test.rb'
@@ -23,8 +22,6 @@ Metrics/BlockLength:
     - 'test/features/imports/rams/project_membership_test.rb'
     - 'test/features/imports/zotero_library_test.rb'
     - 'test/features/imports/zotero_outputs_test.rb'
-    - 'test/features/matching/save_station_leads_test.rb'
-    - 'test/features/matching/station_preview_test.rb'
     - 'test/models/candidate_match_test.rb'
     - 'test/models/person_test.rb'
     - 'test/models/research_activity_test.rb'

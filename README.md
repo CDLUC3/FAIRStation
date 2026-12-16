@@ -29,51 +29,12 @@ Local development and tests work without integration credentials. Run `bin/rails
 - [Rails guidelines](docs/rails_guidelines.md) and [architecture decisions](docs/architecture_decisions.md) describe the application and its design.
 - [Git conventions](docs/git_conventions.md) and [GitHub setup](docs/github_setup.md) cover pull requests and releases.
 
-## Preview output matches
+## Existing OpenAlex leads
 
-```sh
-bin/rails 'matching:preview[Quail Ridge,Napa|Berryessa,golf|Quail Ridge Press|Quail Ridge Books|medical investors,Quail Ridge Reserve|Quail Ridge Ecological Reserve|Quail Ridge Natural Reserve|QuRiNet]'
-```
+FAIR Station no longer searches OpenAlex by station name. Previously saved
+leads retain their source identifiers, evidence, and review decisions.
 
-Supply the station name followed by optional pipe-separated place words, exclusions,
-and aliases. Include full station names and named facilities among the aliases.
-The preview searches the first 100 OpenAlex hits for each distinct name or alias
-and ranks each OpenAlex work once. The hit totals include overlap between queries.
-
-Following the [discovery notebook](https://github.com/CDLUC3/FAIRStation-Discovery/blob/main/public_discovery/station_discovery.ipynb),
-a visible name or facility in the title or abstract earns 3 points once. A place
-word adds 1 point once and a namesake exclusion subtracts 3 points once. Each
-lead includes the text behind its score. The preview saves no records.
-
-To evaluate new signals, compare the additional known Zotero items recovered
-with the additional leads a reserve manager would have to review. Sample the
-unlisted leads for human review to estimate precision. Check for failed or
-truncated searches before interpreting low recall.
-
-Preview and save use `openalex.api_key` from Rails encrypted credentials when
-configured. OpenAlex may throttle anonymous searches during periods of high
-load. Both tasks retry HTTP 429 up to twice when OpenAlex requests a wait of
-30 seconds or less. For regular runs, configure a [free OpenAlex API key](https://openalex.org/rest-api).
-
-## Save output leads for station review
-
-For the Quail Ridge pilot, import the RAMS station and run `bin/rails zotero:seed`
-in development before saving leads. Use the station's local `Station` ID in
-place of `STATION_ID`:
-
-```sh
-bin/rails 'matching:save[STATION_ID,Napa|Berryessa,golf|Quail Ridge Press|Quail Ridge Books|medical investors,Quail Ridge]'
-```
-
-Supply at least one context term. The optional final argument lets you search
-with a name used in publications, such as `Quail Ridge`. It defaults to the
-station record's name. The command saves pending leads from the first 100 hits
-with both a name match and supporting context and no exclusion. It reports
-created, refreshed, and skipped counts across the hits examined. Skips include
-weak or excluded hits, duplicate leads, and already reviewed or imported station
-matches. Existing matches at other stations can share the same output.
-
-Seed first so the match run can reuse the curated outputs by DOI. If OpenAlex
+Check for existing outputs before importing a Zotero library. If a saved lead
 owns the DOI before Zotero imports it, the Zotero importer can create a separate
 output without a DOI. Reconciling existing identities across the providers needs
 its own follow-up.
