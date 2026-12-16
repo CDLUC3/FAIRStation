@@ -64,8 +64,8 @@ both match. Either kind of name match requires at least one of the following.
 Separate keywords with commas, semicolons, pipes, or newlines. Project keywords
 use the first 12 distinct phrases of up to six words with at least two words
 containing three consecutive letters. Single terms and email addresses are
-ignored. Station name and activity title matches boost ranking. Project keyword
-and institution filters add no score of their own.
+ignored. Station name, activity title and two distinct team author names can
+boost ranking. Project keyword and institution filters add no score of their own.
 
 For each PI membership, match the ROR ID if available, otherwise the exact
 normalized institution name. The index lists institutions for the entire work.
