@@ -36,6 +36,16 @@ The candidate keeps the score and the review decision. Its `reviewed_score`
 and `reviewed_evidence` capture what the reviewer saw, even if the signals
 or score change later.
 
+`Matching::SaveMatch.new.call(hit)` saves one normalized `Matching::Hit` per
+transaction. The hit carries a symbol-keyed `work` hash with an output kind
+and optional bibliographic fields. A provider identifier can identify an
+output without a DOI. When linking a new identifier by DOI, conflicting
+titles require reconciliation. A failed save rolls back that hit.
+
+New candidates start at score zero. Refreshing a hit updates only its
+`MatchEvidence` record, preserving other sources and review snapshots.
+The preview task remains read-only.
+
 ## Release images and deployment
 
 A Release Please version tag starts the [dev infrastructure pipeline](https://github.com/CDLUC3/fairstation-infrastructure).

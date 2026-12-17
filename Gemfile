@@ -5,6 +5,7 @@ ruby file: ".ruby-version"
 gem "rails", "~> 8.1.4"
 # Error reporting for deployed environments [https://docs.honeybadger.io/lib/ruby/]
 gem "honeybadger"
+gem "dry-operation", "~> 1.2", require: "dry/operation"
 # HTTP transport for external source integrations.
 gem "faraday", "~> 2.16"
 # Sign DMP works searches with the SDK credential chain, including SSO profiles.
