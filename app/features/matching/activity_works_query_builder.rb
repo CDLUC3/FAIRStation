@@ -2,6 +2,8 @@ module Matching
   class ActivityWorksQueryBuilder
     class InsufficientEvidence < StandardError; end
 
+    attr_reader :activity
+
     def initialize(station:, activity_id:)
       @station = station
       @activity = station.research_activities.find(activity_id)
