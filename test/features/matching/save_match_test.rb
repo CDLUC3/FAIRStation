@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Matching::SaveMatchTest < ActiveSupport::TestCase
+  COUNTS = %w[Output.count SourceIdentifier.count CandidateMatch.count MatchEvidence.count].freeze
+
   setup do
     @station = Station.create!(name: "Quail Ridge")
     @activity = ResearchActivity.create!(stations: [ @station ])
@@ -42,7 +44,7 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
     candidate = @save.call(activity_hit).value!
     @activity.destroy!
     result = @save.call(activity_hit.with(research_activity: nil, signals: [ "Unrelated" ]))
-    assert result.failure?
+    assert_equal :missing_activity, result.failure
     assert_equal [ "PI ORCID" ], candidate.match_evidence.sole.signals
   end
 
@@ -52,7 +54,7 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
     snapshot = candidate.reviewed_evidence
     @save.call(activity_hit).value!
     refresh = @hit.with(retrieved_at: @hit.retrieved_at + 1.day, signals: [ "Updated" ])
-    assert_no_difference(counts) { 2.times { assert_equal candidate, @save.call(refresh).value! } }
+    assert_no_difference(COUNTS) { 2.times { assert_equal candidate, @save.call(refresh).value! } }
     assert_equal [ "rejected", 1, snapshot, "Wrong site" ], candidate.reload.values_at(:review_status, :reviewed_score, :reviewed_evidence, :review_note)
     assert_equal [ refresh.signals, activity_hit.signals ], candidate.match_evidence.order(:id).pluck(:signals)
     assert_equal refresh.retrieved_at, candidate.match_evidence.find_by!(pathway: "station").retrieved_at
@@ -61,6 +63,8 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
   test "reuses an identity without a DOI, fills a missing DOI and refuses changes to it" do
     hit = @hit.with(work: @work.except(:doi))
     candidate = @save.call(hit).value!
+    assert_equal :invalid_record, @save.call(@hit.with(signals: [])).failure.first
+    assert_nil candidate.output.reload.doi
     assert_equal candidate, @save.call(@hit).value!
     assert_equal candidate, @save.call(hit).value!
     conflict = @hit.with(work: @work.merge(doi: "10.1234/other"))
@@ -71,17 +75,17 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
   test "refuses to merge two outputs when the provider identity and DOI disagree" do
     original = @save.call(@hit.with(work: @work.except(:doi))).value!
     Output.create!(kind: "article", doi: @work[:doi])
-    assert_no_difference(counts) { assert_equal :identity_conflict, @save.call(@hit).failure }
+    assert_no_difference(COUNTS) { assert_equal :identity_conflict, @save.call(@hit).failure }
     assert_nil original.output.reload.doi
   end
 
   test "does not join different works sharing a proceedings DOI" do
     Output.create!(kind: "conference_paper", doi: @work[:doi], title: "Coastal restoration")
-    assert_no_difference(counts) { assert_equal :identity_conflict, @save.call(@hit).failure }
+    assert_no_difference(COUNTS) { assert_equal :identity_conflict, @save.call(@hit).failure }
   end
 
   test "preserves existing library assertions and scopes review to one station" do
-    output = Output.create!(kind: "article", doi: "10.1234/oak", title: "Oak regeneration")
+    output = Output.create!(kind: "article", doi: "10.1234/oak", title: "  OAK   regeneration ")
     existing = @station.candidate_matches.create!(output:, score: 1)
     seed = existing.match_evidence.create!(pathway: "station", source_system: "zotero", source_instance: "123",
       external_id: "ITEM", retrieved_at: Time.current, signals: [ { "signal" => "zotero_seed" } ])
@@ -96,7 +100,7 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
 
   test "a mismatched activity rolls back even the new work and source identifier" do
     hit = activity_hit.with(station: Station.create!(name: "Lassen"))
-    assert_no_difference(counts) do
+    assert_no_difference(COUNTS) do
       failure = @save.call(hit).failure
       assert_equal :invalid_record, failure.first
       assert_includes failure.last, :research_activity
@@ -108,9 +112,5 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
   def activity_hit
     @hit.with(pathway: "activity", research_activity: @activity, source_system: "dmp_works",
       source_instance: "works-index", external_id: "123", work: @work.merge(doi: "10.1234/oak"), signals: [ "PI ORCID" ])
-  end
-
-  def counts
-    %w[Output.count SourceIdentifier.count CandidateMatch.count MatchEvidence.count]
   end
 end
