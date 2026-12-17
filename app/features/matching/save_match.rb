@@ -11,7 +11,8 @@ module Matching
         station = Station.lock.find(hit.station.id)
         output = step resolve_output(hit)
         candidate = station.candidate_matches.lock.find_or_initialize_by(output:)
-        step record_evidence(candidate, hit)
+        # A cached read can predate the candidate lock and hide a newer refresh.
+        step MatchEvidence.uncached { record_evidence(candidate, hit) }
         candidate
       end
     end
