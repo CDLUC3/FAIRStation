@@ -14,4 +14,14 @@ class Output < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :doi, uniqueness: true, allow_nil: true
+
+  def same_title?(other_title)
+    title.present? && normalized_title(title) == normalized_title(other_title)
+  end
+
+  private
+
+  def normalized_title(value)
+    value.to_s.squish.downcase.unicode_normalize
+  end
 end

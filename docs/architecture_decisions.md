@@ -26,6 +26,16 @@ OpenSearch. Keep OpenAlex identifiers on existing outputs so a future
 enrichment step can look up full text for known works. FAIR Station does
 not currently retrieve full text.
 
+Each station reviews an output once through a `CandidateMatch`. Current
+signals and activity links live in `MatchEvidence`, one record per candidate,
+source record and search context. Zotero imports record a station-level
+assertion with the library and item key. Deleting an activity clears its
+link and preserves the evidence.
+
+The candidate keeps the score and the review decision. Its `reviewed_score`
+and `reviewed_evidence` capture what the reviewer saw, even if the signals
+or score change later.
+
 ## Release images and deployment
 
 A Release Please version tag starts the [dev infrastructure pipeline](https://github.com/CDLUC3/fairstation-infrastructure).

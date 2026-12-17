@@ -4,7 +4,7 @@ module Imports
       super(station: station, group_id: group_id.to_s, evidence_label: evidence_label, trusted?: trusted)
     end
 
-    def evidence
+    def signals
       [ { "signal" => "zotero_seed", "label" => evidence_label, "strength" => 1.0 } ]
     end
   end

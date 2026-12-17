@@ -11,7 +11,7 @@ module Imports
     def import(item, retrieved_at:)
       identity = identity_for(item.fetch("key"))
       fields = attributes(item, retrieved_at: retrieved_at)
-      doi_owner = Output.find_by(doi: fields[:doi]) if fields[:doi]
+      doi_owner = Output.find_by(doi: fields[:doi]) if fields[:doi] && fields[:doi] != identity.record&.doi
       output = identity.record || shared_output(doi_owner, fields) || Output.new
       refresh(output, fields, doi_owner)
       identity.update!(record: output) if identity.new_record?
@@ -35,18 +35,13 @@ module Imports
 
     def shared_output(output, fields)
       return unless output && output.doi == fields[:doi]
-      title = normalized_title(fields[:title])
-      return unless title && title == normalized_title(output.title)
+      return unless output.same_title?(fields[:title])
 
       zotero_identities = output.source_identifiers.where(source_system: "zotero")
       return unless zotero_identities.exists?
       return if zotero_identities.exists?(source_instance: @group_id)
 
       output
-    end
-
-    def normalized_title(title)
-      title.to_s.squish.downcase.unicode_normalize.presence
     end
 
     def attributes(item, retrieved_at:)
