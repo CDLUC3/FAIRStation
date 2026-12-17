@@ -32,6 +32,19 @@ class Matching::CombinedSearchTest < ActiveSupport::TestCase
     assert_no_queries_match(/^(INSERT|UPDATE|DELETE)/) { @save.call(@activity_hit).value! }
   end
 
+  test "a cached lookup cannot hide a newer refresh committed before the lock" do
+    candidate = @save.call(@activity_hit).value!
+    newer = @activity_hit.with(retrieved_at: @activity_hit.retrieved_at + 2.days, signals: { matched_queries: [ "station_name" ] })
+    ApplicationRecord.cache do
+      cached = candidate.match_evidence.find_by!(@activity_hit.evidence_key)
+      # Simulate another connection changing the evidence without clearing this connection's cache.
+      ApplicationRecord.uncached(dirties: false) { cached.update!(retrieved_at: newer.retrieved_at, signals: newer.signals) }
+      late = @activity_hit.with(retrieved_at: @activity_hit.retrieved_at + 1.day, signals: { matched_queries: [ "two_team_authors" ] })
+      assert_in_delta 0.40, @save.call(late).value!.score
+    end
+    assert_equal newer.signals.stringify_keys, candidate.match_evidence.sole.signals
+  end
+
   test "a repeat hit repairs an outdated score from all current evidence" do
     candidate = @save.call(@station_hit).value!
     @save.call(@activity_hit).value!
