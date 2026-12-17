@@ -22,9 +22,10 @@ data. See [source imports](source_imports.md) for the RAMS workflow.
 ## Output discovery and enrichment
 
 Use research activities to build queries against the DMP works index in
-OpenSearch. Keep OpenAlex identifiers on existing outputs so a future
-enrichment step can look up full text for known works. FAIR Station does
-not currently retrieve full text.
+OpenSearch. Independently, search the OpenAlex index for the station name,
+including available full text. Store the search phrase and OpenAlex work
+identifier without downloading papers. Both searches produce `Matching::Hit`
+values for the same save operation.
 
 Each station reviews an output once through a `CandidateMatch`. Current
 signals and activity links live in `MatchEvidence`, one record per candidate,
@@ -44,7 +45,7 @@ titles require reconciliation. A failed save rolls back that hit.
 
 New candidates start at score zero. Refreshing a hit updates only its
 `MatchEvidence` record, preserving other sources and review snapshots.
-The preview task remains read-only.
+Both preview tasks remain read-only.
 
 ## Release images and deployment
 

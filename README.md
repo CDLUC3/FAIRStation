@@ -29,11 +29,29 @@ Local development and tests work without integration credentials. Run `bin/rails
 - [Rails guidelines](docs/rails_guidelines.md) and [architecture decisions](docs/architecture_decisions.md) describe the application and its design.
 - [Git conventions](docs/git_conventions.md) and [GitHub setup](docs/github_setup.md) cover pull requests and releases.
 
-## Existing OpenAlex leads
+## Find works by station name
 
-FAIR Station no longer searches OpenAlex by station name. The match evidence
-migration drops the old candidate evidence and activity link without copying
-them. Source identifiers and review snapshots remain. Rerun Zotero imports
+Use a local station ID. No research activity or PI is required.
+
+```sh
+bin/rails 'matching:preview_station[STATION_ID]'
+bin/rails 'matching:save_station[STATION_ID]'
+```
+
+Each command runs a fresh [OpenAlex phrase search](https://help.openalex.org/api/searching/)
+for the station name across titles, abstracts and available full text. Preview
+prints the first 100 hits at most and writes nothing. Save processes the same
+page size and reports counts and failures like `matching:save_activity`.
+For higher usage, set `openalex.api_key` in Rails encrypted credentials.
+
+The evidence records the search phrase. OpenAlex doesn't identify which
+field matched. A mention alone does not establish that the work took place
+at the station.
+
+## Existing leads
+
+The match evidence migration drops the old candidate evidence and activity
+link without copying them. Source identifiers and review snapshots remain. Rerun Zotero imports
 to populate current library evidence.
 
 Check for existing outputs before importing a Zotero library. If a saved lead
