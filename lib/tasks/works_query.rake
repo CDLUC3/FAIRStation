@@ -32,8 +32,7 @@ namespace :matching do
 
   station_search = lambda do |task, args|
     result = Matching::SearchByStation.new.call(station: find_station.call(task, args))
-    abort result.failure.last if result.failure?
-    result.value!
+    result.value_or { |_, message| abort message }
   end
 
   desc "Preview OpenAlex works found by station name"
@@ -61,7 +60,6 @@ namespace :matching do
   task :save_activity, [ :station_id, :activity_id ] => :environment do |task, args|
     station = find_station.call(task, args)
     result = Matching::SearchByActivity.new.call(station:, activity_id: args[:activity_id])
-    abort result.failure.last if result.failure?
-    save_hits.call(result.value!)
+    save_hits.call(result.value_or { |_, message| abort message })
   end
 end

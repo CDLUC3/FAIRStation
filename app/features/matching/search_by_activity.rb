@@ -11,7 +11,7 @@ module Matching
       step Failure([ :activity_not_found, error.message ])
     rescue ActivityWorksQueryBuilder::InsufficientEvidence => error
       step Failure([ :insufficient_evidence, error.message ])
-    rescue DmpWorks::Client::Error => error
+    rescue DmpWorks::Client::Error, Hit::InvalidWork => error
       step Failure([ :provider_error, error.message ])
     end
 
@@ -26,30 +26,9 @@ module Matching
     end
 
     def hit(result, context)
-      id = result.fetch(:id)
-      unless id.present? && id.length <= 255 && result.values_at(:title, :doi).compact.all?(String)
-        raise DmpWorks::Client::Error, "Invalid work identity or title in OpenSearch response."
-      end
-
       signals = result.slice(:matched_queries, :highlight, :authors, :institutions).compact_blank
-      Hit.new(**context, external_id: id, work: work(result), signals:)
-    end
-
-    def work(result)
-      kind = result[:work_type].to_s.strip.downcase
-      date = result[:publication_date].to_s
-      published_on = full_date(date)
-      doi = Imports::DoiExtractor.extract(result[:doi])
-      raise DmpWorks::Client::Error, "OpenSearch DOI exceeds the storage limit." if doi && doi.length > 255
-      { title: result[:title], doi:,
-        kind: Output::KINDS.include?(kind) ? kind : "other", published_on:,
-        published_year: published_on&.year || date[/\A[1-9]\d{3}\z/]&.to_i }
-    end
-
-    def full_date(date)
-      Date.iso8601(date) if date.match?(/\A[1-9]\d{3}-\d{2}-\d{2}\z/)
-    rescue Date::Error
-      nil
+      work = result.merge(kind: result[:work_type].to_s.strip.downcase)
+      Hit.from_result(work, **context, signals:)
     end
   end
 end

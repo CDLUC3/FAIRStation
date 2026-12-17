@@ -42,6 +42,13 @@ class Matching::SearchByStationTest < ActiveSupport::TestCase
     assert_equal "Glass Fen", candidate.match_evidence.sole.signals.fetch("station_name")
   end
 
+  test "prefers a full publication date and falls back to a separate year on invalid dates" do
+    stub_page([ work.merge(publication_year: 2020), work.merge(publication_date: "2024-02-31", publication_year: 2021) ])
+    first, second = search.value!
+    assert_equal [ Date.new(2024, 5, 7), 2024 ], first.work.values_at(:published_on, :published_year)
+    assert_equal [ nil, 2021 ], second.work.values_at(:published_on, :published_year)
+  end
+
   test "rejects a missing phrase before making a request" do
     @station.name = ' "" '
     assert_equal :insufficient_evidence, search.failure.first

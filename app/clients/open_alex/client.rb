@@ -23,7 +23,7 @@ module OpenAlex
       response = @connection.get("/works", search: %("#{name}"), per_page: PAGE_SIZE, select: FIELDS)
       raise Error, "OpenAlex works search returned HTTP #{response.status}" unless response.success?
 
-      results(JSON.parse(response.body)).map { |work| normalize(work) }
+      results(JSON.parse(response.body)).map { |work| extract_work(work) }
     rescue JSON::ParserError
       raise Error, "OpenAlex returned invalid JSON"
     rescue Faraday::Error
@@ -42,27 +42,12 @@ module OpenAlex
       raise Error, "Incomplete OpenAlex search results"
     end
 
-    def normalize(work)
+    def extract_work(work)
       id = work["id"].to_s[%r{\Ahttps://openalex\.org/(W\d+)\z}, 1] if work.is_a?(Hash)
-      raise Error, "Invalid OpenAlex work" unless id && id.size <= 255 && work.values_at("doi", "display_name").compact.all?(String)
+      raise Error, "Invalid OpenAlex work" unless id
 
-      doi = Imports::DoiExtractor.extract(work["doi"])
-      raise Error, "OpenAlex DOI exceeds the storage limit" if doi && doi.length > 255
-      { id:, doi:, title: work["display_name"], url: work["id"], kind: kind(work["type"]), **publication(work) }
-    end
-
-    def kind(type)
-      value = type.to_s.tr("-", "_")
-      Output::KINDS.include?(value) ? value : "other"
-    end
-
-    def publication(work)
-      date = work["publication_date"].to_s
-      year = work["publication_year"].to_s[/\A[1-9]\d{3}\z/]&.to_i
-      published_on = Date.iso8601(date) if date.match?(/\A[1-9]\d{3}-\d{2}-\d{2}\z/)
-      { published_on:, published_year: published_on&.year || year }
-    rescue Date::Error
-      { published_on: nil, published_year: year }
+      { id:, doi: work["doi"], title: work["display_name"], url: work["id"], kind: work["type"].to_s.tr("-", "_"),
+        publication_date: work["publication_date"], publication_year: work["publication_year"] }
     end
   end
 end
