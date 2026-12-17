@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.2.0](https://github.com/CDLUC3/FAIRStation/compare/v1.1.0...v1.2.0) (2026-12-16)
+
+
+### Features
+
+* **matching:** boost works with two team authors ([#128](https://github.com/CDLUC3/FAIRStation/issues/128)) ([36e0123](https://github.com/CDLUC3/FAIRStation/commit/36e0123f39d446c14a29995e9533bb7fb7befa42))
+* **matching:** build an activity works query ([#123](https://github.com/CDLUC3/FAIRStation/issues/123)) ([1f42b0e](https://github.com/CDLUC3/FAIRStation/commit/1f42b0e28d8160710d8404ee871bf6f82bff6c82))
+* **matching:** match authors by given name and surname ([#127](https://github.com/CDLUC3/FAIRStation/issues/127)) ([6f6fa8a](https://github.com/CDLUC3/FAIRStation/commit/6f6fa8a820a69084baca00fe144a11e2fe1487aa))
+* **matching:** preview activity hits from OpenSearch ([#124](https://github.com/CDLUC3/FAIRStation/issues/124)) ([e7e1d6c](https://github.com/CDLUC3/FAIRStation/commit/e7e1d6c3d6f286736dfd67360123fcd41cad3ade))
+* **matching:** preview OpenAlex leads for one station ([#105](https://github.com/CDLUC3/FAIRStation/issues/105)) ([56ec71d](https://github.com/CDLUC3/FAIRStation/commit/56ec71dcf51637a6e12b59cf80dcc85c3d8b7346))
+* **matching:** rank eligible works by activity topic ([#129](https://github.com/CDLUC3/FAIRStation/issues/129)) ([441a4c4](https://github.com/CDLUC3/FAIRStation/commit/441a4c47c6803a3b042e495fc6d1bb4baa83fbdd))
+* **matching:** save new leads for station review ([#107](https://github.com/CDLUC3/FAIRStation/issues/107)) ([a68b413](https://github.com/CDLUC3/FAIRStation/commit/a68b413c41cd12824d36e479afbe9547218d1920))
+* **rams:** pace requests and retry rate limits ([#113](https://github.com/CDLUC3/FAIRStation/issues/113)) ([3d5a81e](https://github.com/CDLUC3/FAIRStation/commit/3d5a81e66337d29f57c25c5e637e84f763a8bd19))
+
+
+### Bug Fixes
+
+* **deps:** update websocket-driver to 0.9.2 ([#120](https://github.com/CDLUC3/FAIRStation/issues/120)) ([03edb34](https://github.com/CDLUC3/FAIRStation/commit/03edb34bf73b2a200a621f67f4a7c386c9915c37))
+* **rams:** continue reserve sync after project detail 404s ([#126](https://github.com/CDLUC3/FAIRStation/issues/126)) ([d7ca0c8](https://github.com/CDLUC3/FAIRStation/commit/d7ca0c86eabc6fbc822091bb8747d0463cd320fe))
+* **rams:** skip duplicate ORCID assignments during imports ([#132](https://github.com/CDLUC3/FAIRStation/issues/132)) ([879545e](https://github.com/CDLUC3/FAIRStation/commit/879545ee95986cfeb4a91747eb161450c40075fb))
+
+
+### Documentation
+
+* streamline local development setup ([#112](https://github.com/CDLUC3/FAIRStation/issues/112)) ([dcb0f41](https://github.com/CDLUC3/FAIRStation/commit/dcb0f41e28cc8f6a02a154406a982d14985f4d67))
+
+
+### Miscellaneous
+
+* **deps:** update Rack to 3.2.9 ([#114](https://github.com/CDLUC3/FAIRStation/issues/114)) ([326d142](https://github.com/CDLUC3/FAIRStation/commit/326d142ec21fc2bc64c962db062c74ef67737c18))
+* **matching:** retire direct OpenAlex station search ([#133](https://github.com/CDLUC3/FAIRStation/issues/133)) ([3c3855b](https://github.com/CDLUC3/FAIRStation/commit/3c3855b1574e56c6b2a8c97aa9bda28845a2cedd))
+* **test:** limit Rails test blocks to ten lines ([#130](https://github.com/CDLUC3/FAIRStation/issues/130)) ([d6c0b30](https://github.com/CDLUC3/FAIRStation/commit/d6c0b302266e38077d5c61756c08819e16c02738))
+
 ## [1.1.0](https://github.com/CDLUC3/FAIRStation/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
