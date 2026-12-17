@@ -9,17 +9,17 @@ class CandidateMatchTest < ActiveSupport::TestCase
 
   test "rescoring preserves the decision and the evidence shown to the reviewer" do
     shown_evidence = [ "Matching title" ]
-    match = @station.candidate_matches.create!(output: @output, score: 2, evidence: shown_evidence)
+    match = @station.candidate_matches.create!(output: @output, score: 2)
     assert_equal "pending", match.review_status
     assert_nil match.reviewed_at
 
-    match.update!(score: 3, evidence: { "terms" => [ "oak" ] })
+    match.update!(score: 3)
     reviewed_at = 1.minute.from_now.change(usec: 0)
     travel_to reviewed_at do
       match.record_review!(status: "rejected", score: 2, evidence: shown_evidence, note: "Different site")
     end
     travel_to reviewed_at + 1.hour do
-      CandidateMatch.find(match.id).update!(score: 4, evidence: { "terms" => [ "regeneration" ] })
+      CandidateMatch.find(match.id).update!(score: 4)
     end
 
     assert_equal "rejected", match.reload.review_status
@@ -29,11 +29,10 @@ class CandidateMatchTest < ActiveSupport::TestCase
     assert_equal reviewed_at, match.reviewed_at
     assert_operator match.updated_at, :>, match.reviewed_at
     assert_equal 4, match.score
-    assert_equal({ "terms" => [ "regeneration" ] }, match.evidence)
   end
 
   test "a station gets one lead for an output across projects or public discovery" do
-    attributes = { station_id: @station.id, output_id: @output.id, score: 1, evidence: [ "Matching title" ] }
+    attributes = { station_id: @station.id, output_id: @output.id, score: 1 }
     match = CandidateMatch.create!(attributes)
     assert_empty match.research_activities
 
@@ -48,7 +47,7 @@ class CandidateMatchTest < ActiveSupport::TestCase
   test "two stations on the same project review the same output independently" do
     other_station = Station.create!(name: "Lassen")
     @activity.stations << other_station
-    attributes = { output: @output, score: 1, evidence: [ "Matching title" ] }
+    attributes = { output: @output, score: 1 }
     match = @station.candidate_matches.create!(attributes)
     other_match = other_station.candidate_matches.create!(attributes)
 
@@ -56,26 +55,13 @@ class CandidateMatchTest < ActiveSupport::TestCase
       candidate.match_evidence.create!(pathway: "activity", research_activity: @activity, source_system: "dmp_works",
         source_instance: "works", external_id: "123", retrieved_at: Time.current, signals: [ "Matching title" ])
     end
-    match.record_review!(status: "confirmed", score: match.score, evidence: match.evidence)
+    match.record_review!(status: "confirmed", score: match.score, evidence: match.match_evidence.sole.signals)
     assert_equal "pending", other_match.reload.review_status
     assert_equal [ @output ], @activity.outputs
   end
 
-  test "both model saves and bulk writes require nonempty structured evidence" do
-    attributes = { station_id: @station.id, output_id: @output.id, score: 1 }
-
-    [ nil, {}, [], "oak", 1, false ].each do |evidence|
-      match = CandidateMatch.new(**attributes, evidence: evidence)
-      assert_not match.save, "Model accepted #{evidence.inspect}"
-      assert match.errors[:evidence].any?
-      assert_raises ActiveRecord::StatementInvalid do
-        CandidateMatch.insert_all!([ attributes.merge(evidence: evidence) ])
-      end
-    end
-  end
-
   test "both model saves and bulk writes require a snapshot for a decision" do
-    attributes = { station_id: @station.id, output_id: @output.id, score: 1, evidence: [ "Matching title" ], review_status: "confirmed" }
+    attributes = { station_id: @station.id, output_id: @output.id, score: 1, review_status: "confirmed" }
     match = CandidateMatch.new(attributes)
 
     assert_not match.valid?

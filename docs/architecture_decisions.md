@@ -26,19 +26,15 @@ OpenSearch. Keep OpenAlex identifiers on existing outputs so a future
 enrichment step can look up full text for known works. FAIR Station does
 not currently retrieve full text.
 
-Each station reviews an output once through a `CandidateMatch`. Its score and
-evidence can change while its review snapshot stays intact. Each `MatchEvidence`
-record groups the signals that support a candidate for one source record and
-one search context. It identifies the provider, retrieval time, search
-pathway and optional research activity. A station name in the text and a
-matching investigator ORCID are examples of signals. Deleting an activity
-clears the link and preserves the evidence and review.
+Each station reviews an output once through a `CandidateMatch`. Current
+signals and activity links live in `MatchEvidence`, one record per candidate,
+source record and search context. Zotero imports record a station-level
+assertion with the library and item key. Deleting an activity clears its
+link and preserves the evidence.
 
-Rails reads activity links through `match_evidence`. The old candidate activity
-column stays in place during rollout. The backfill records those links as
-local assertions, retains saved OpenAlex search metadata when available and
-leaves Zotero library assertions on the candidate. Roll back application code
-without dropping the `match_evidence` table once it contains new evidence.
+The candidate keeps the score and the review decision. Its `reviewed_score`
+and `reviewed_evidence` capture what the reviewer saw, even if the signals
+or score change later.
 
 ## Release images and deployment
 

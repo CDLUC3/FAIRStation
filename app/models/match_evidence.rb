@@ -1,7 +1,5 @@
-# Signals supporting one candidate from one source record and search context.
+# Signals supporting one candidate from one source record and station or activity.
 class MatchEvidence < ApplicationRecord
-  self.table_name = "match_evidence"
-
   belongs_to :candidate_match
   belongs_to :research_activity, optional: true
 

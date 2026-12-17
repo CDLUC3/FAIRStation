@@ -1,6 +1,4 @@
 class CandidateMatch < ApplicationRecord
-  self.ignored_columns += %w[research_activity_id]
-
   belongs_to :station
   belongs_to :output
   has_many :match_evidence, dependent: :delete_all
@@ -11,7 +9,6 @@ class CandidateMatch < ApplicationRecord
   validates :score, numericality: true
   validates :review_status, inclusion: { in: %w[pending confirmed rejected] }
   validates :reviewed_score, numericality: true, unless: -> { review_status == "pending" }
-  validate :validate_evidence
   validate :validate_review_snapshot
 
   def record_review!(status:, score:, evidence:, note: nil)
@@ -19,10 +16,6 @@ class CandidateMatch < ApplicationRecord
   end
 
   private
-
-  def validate_evidence
-    errors.add(:evidence, "must be a nonempty object or array") unless structured_evidence?(evidence)
-  end
 
   def validate_review_snapshot
     if review_status == "pending"

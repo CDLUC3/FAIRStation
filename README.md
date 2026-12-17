@@ -31,8 +31,10 @@ Local development and tests work without integration credentials. Run `bin/rails
 
 ## Existing OpenAlex leads
 
-FAIR Station no longer searches OpenAlex by station name. Previously saved
-leads retain their source identifiers, evidence, and review decisions.
+FAIR Station no longer searches OpenAlex by station name. The match evidence
+migration drops the old candidate evidence and activity link without copying
+them. Source identifiers and review snapshots remain. Rerun Zotero imports
+to populate current library evidence.
 
 Check for existing outputs before importing a Zotero library. If a saved lead
 owns the DOI before Zotero imports it, the Zotero importer can create a separate

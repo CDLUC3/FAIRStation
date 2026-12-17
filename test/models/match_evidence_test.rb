@@ -5,7 +5,7 @@ class MatchEvidenceTest < ActiveSupport::TestCase
     @station = Station.create!(name: "Quail Ridge")
     @activity = ResearchActivity.create!(stations: [ @station ])
     @output = Output.create!(kind: "dataset", title: "Oak regeneration")
-    @match = @station.candidate_matches.create!(output: @output, score: 1, evidence: [ "Matching title" ])
+    @match = @station.candidate_matches.create!(output: @output, score: 1)
     @attributes = { candidate_match_id: @match.id, pathway: "station", source_system: "openalex",
       source_instance: "api.openalex.org", external_id: "W123", retrieved_at: Time.current, signals: { "station_name" => "Quail Ridge" } }
   end
@@ -73,14 +73,14 @@ class MatchEvidenceTest < ActiveSupport::TestCase
     other = ResearchActivity.create!(stations: [ @station ])
     MatchEvidence.create!(activity_attributes)
     MatchEvidence.create!(activity_attributes.merge(research_activity: other))
-    @match.record_review!(status: "confirmed", score: @match.score, evidence: @match.evidence)
+    @match.record_review!(status: "confirmed", score: @match.score, evidence: @match.match_evidence.first.signals)
     [ @activity, other ].each(&:destroy!)
 
     assert_empty @match.research_activities
     assert_equal [ nil, nil ], @match.match_evidence.where(pathway: "activity").pluck(:research_activity_id)
     assert @match.match_evidence.all?(&:valid?)
     assert_equal "confirmed", @match.reload.review_status
-    assert_equal [ "Matching title" ], @match.reviewed_evidence
+    assert_equal [ "Matching PI" ], @match.reviewed_evidence
   end
 
   test "destroying a candidate removes its evidence but preserves its activity and output" do
