@@ -4,6 +4,8 @@ class CandidateMatch < ApplicationRecord
   has_many :match_evidence, dependent: :delete_all
   has_many :research_activities, -> { distinct }, through: :match_evidence
 
+  scope :ranked, -> { order(score: :desc, id: :asc) }
+
   validates :output_id, uniqueness: { scope: :station_id }
   validates_associated :match_evidence, on: :update, if: :will_save_change_to_station_id?
   validates :score, numericality: true

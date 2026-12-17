@@ -74,7 +74,7 @@ Robin Fen, it also accepts an author such as Robin Lee Fen if that author’s
 given name and surname match. Each part must contain only letters, with
 optional internal hyphens or apostrophes, to use this fallback.
 
-A PI name contributes one point whether the full name, the two parts, or
+In OpenSearch a PI name contributes one point whether the full name, the two parts, or
 both match. Either kind of name match requires at least one of the following.
 
 - The station name in its title or abstract
@@ -85,7 +85,8 @@ Separate keywords with commas, semicolons, pipes, or newlines. Project keywords
 use the first 12 distinct phrases of up to six words with at least two words
 containing three consecutive letters. Single terms and email addresses are
 ignored. Station name, activity title and two distinct team author names can
-boost ranking. Project keyword and institution filters add no score of their own.
+boost OpenSearch ranking. Project keyword and institution filters add no
+OpenSearch score of their own.
 Topic ranking uses the activity title, keywords and description, even when
 only the title is available. It rewards distinctive terms in the work’s title
 or abstract and shared two-word phrases in its title.
@@ -161,7 +162,7 @@ bin/rails 'matching:save_activity[STATION_ID,ACTIVITY_ID]'
 
 Each hit is saved independently. The OpenSearch origin and index identify the
 source instance. Repeating the search refreshes evidence for that activity
-and preserves review decisions. A new candidate starts at score zero.
+and preserves review decisions. Each save updates the candidate score.
 OpenSearch relevance determines the order of the page.
 
 The JSON summary counts hits processed, including refreshes. For example, if
@@ -174,3 +175,33 @@ one document conflicts with an existing output, the other hit can still save.
 A completed search with no hits succeeds with zero saves. A failed or
 incomplete search exits nonzero before saving anything. Individual save
 failures also cause a nonzero exit after the command reports the summary.
+
+## Rank candidates for a station
+
+Each save recalculates the candidate’s score from all its saved evidence.
+The score helps prioritize review. These initial weights are heuristics.
+They do not estimate the probability of a correct match.
+
+| Evidence | Points |
+| --- | ---: |
+| Station name | 40 |
+| PI ORCID or PI name, whichever is stronger | 30 or 10 |
+| Two team authors | 15 |
+| Activity title, topic, taxon or project keyword | 10 |
+| PI name paired with an institution | 5 additional |
+
+Count each row once across all activities and sources, then divide by 100.
+A station mention and a PI ORCID give 0.70 even if both searches found the
+mention. A Zotero library seed retains its existing score of 1.0.
+Provider relevance scores only affect search results.
+
+Use `station.candidate_matches.ranked` for highest score first, breaking ties
+by candidate ID. To apply the current weights to previously saved candidates
+without contacting providers, run the following command.
+
+```sh
+bin/rails 'matching:rescore[STATION_ID]'
+```
+
+Candidates without recognized evidence receive zero. Rescoring preserves
+review decisions and the score and evidence the reviewer saw.

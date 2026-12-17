@@ -62,4 +62,20 @@ namespace :matching do
     result = Matching::SearchByActivity.new.call(station:, activity_id: args[:activity_id])
     save_hits.call(result.value_or { |_, message| abort message })
   end
+
+  desc "Recalculate candidate scores for one station using saved evidence"
+  task :rescore, [ :station_id ] => :environment do |task, args|
+    station = find_station.call(task, args)
+    score = Matching::ScoreMatch.new
+    count = 0
+    station.candidate_matches.preload(:match_evidence).find_each(batch_size: 100) do |candidate|
+      count += 1
+      next if candidate.score == Matching::ScoreMatch.calculate(candidate.match_evidence)
+
+      # Recheck changed scores under lock in case a search saved new evidence during the scan.
+      result = score.call(candidate)
+      abort "Could not score candidate #{candidate.id}: #{result.failure.last}" if result.failure?
+    end
+    puts JSON.generate(rescored: count)
+  end
 end
