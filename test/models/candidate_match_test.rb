@@ -53,8 +53,8 @@ class CandidateMatchTest < ActiveSupport::TestCase
     other_match = other_station.candidate_matches.create!(attributes)
 
     [ match, other_match ].each do |candidate|
-      candidate.discoveries.create!(pathway: "activity", research_activity: @activity, source_system: "dmp_works",
-        source_instance: "works", external_id: "123", retrieved_at: Time.current, evidence: [ "Matching title" ])
+      candidate.match_evidence.create!(pathway: "activity", research_activity: @activity, source_system: "dmp_works",
+        source_instance: "works", external_id: "123", retrieved_at: Time.current, signals: [ "Matching title" ])
     end
     match.record_review!(status: "confirmed", score: match.score, evidence: match.evidence)
     assert_equal "pending", other_match.reload.review_status

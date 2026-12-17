@@ -40,8 +40,8 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     matches = @station.candidate_matches.order(:id).to_a
 
     matches.zip(%w[rejected confirmed]).each do |match, status|
-      match.discoveries.create!(pathway: "activity", research_activity: activity, source_system: "dmp_works",
-        source_instance: "works", external_id: match.output_id.to_s, retrieved_at: reviewed_at, evidence: [ "PI ORCID" ])
+      match.match_evidence.create!(pathway: "activity", research_activity: activity, source_system: "dmp_works",
+        source_instance: "works", external_id: match.output_id.to_s, retrieved_at: reviewed_at, signals: [ "PI ORCID" ])
       travel_to reviewed_at do
         match.record_review!(status: status, score: 0.5, evidence: reviewed_evidence, note: "Reviewed by station staff")
       end

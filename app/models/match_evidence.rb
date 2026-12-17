@@ -1,4 +1,7 @@
-class Discovery < ApplicationRecord
+# Signals supporting one candidate from one source record and search context.
+class MatchEvidence < ApplicationRecord
+  self.table_name = "match_evidence"
+
   belongs_to :candidate_match
   belongs_to :research_activity, optional: true
 
@@ -10,7 +13,7 @@ class Discovery < ApplicationRecord
   validates :research_activity, absence: true, if: -> { pathway == "station" }
   validates :research_activity, presence: true, if: -> { pathway == "activity" && !deleted_activity? }
   validate :activity_belongs_to_station, if: :research_activity
-  validate :validate_evidence
+  validate :validate_signals
 
   private
 
@@ -24,9 +27,9 @@ class Discovery < ApplicationRecord
     errors.add(:research_activity, "must belong to the candidate's station")
   end
 
-  def validate_evidence
-    return if (evidence.is_a?(Hash) || evidence.is_a?(Array)) && evidence.present?
+  def validate_signals
+    return if (signals.is_a?(Hash) || signals.is_a?(Array)) && signals.present?
 
-    errors.add(:evidence, "must be a nonempty object or array")
+    errors.add(:signals, "must be a nonempty object or array")
   end
 end

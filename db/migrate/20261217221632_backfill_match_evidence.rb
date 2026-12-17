@@ -1,33 +1,40 @@
-class BackfillDiscoveries < ActiveRecord::Migration[8.1]
+class BackfillMatchEvidence < ActiveRecord::Migration[8.1]
   class Candidate < ActiveRecord::Base
     self.table_name = "candidate_matches"
   end
 
-  class Discovery < ActiveRecord::Base
-    self.table_name = "discoveries"
+  class MatchEvidence < ActiveRecord::Base
+    self.table_name = "match_evidence"
   end
 
   def up
     Candidate.where("research_activity_id IS NOT NULL OR evidence->>'$.source_system' = 'openalex'").find_in_batches do |batch|
-      rows = batch.flat_map { |candidate| discoveries_for(candidate) }
-      Discovery.insert_all(rows) if rows.any?
+      rows = batch.flat_map { |candidate| evidence_for(candidate) }
+      MatchEvidence.insert_all(rows) if rows.any?
     end
   end
 
   def down
-    # Leave discoveries intact when rolling back application code. The original
+    # Leave match evidence intact when rolling back application code. The original
     # activity column and review snapshots are unchanged, and up is repeatable.
   end
 
   private
 
-  def discoveries_for(candidate)
-    common = { candidate_match_id: candidate.id, evidence: candidate.evidence }
+  def evidence_for(candidate)
+    common = { candidate_match_id: candidate.id, signals: signals_for(candidate.evidence) }
     rows = []
     rows << common.merge(activity_link(candidate)) if candidate.research_activity_id
     source = openalex_source(candidate.evidence)
     rows << common.merge(source) if source
     rows
+  end
+
+  def signals_for(evidence)
+    signals = evidence["signals"] if evidence.is_a?(Hash)
+    return signals if (signals.is_a?(Array) || signals.is_a?(Hash)) && signals.present?
+
+    evidence
   end
 
   # The old link has no provider metadata. Record when we read the local assertion.

@@ -58,23 +58,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_221632) do
     t.check_constraint "`review_status` in (_utf8mb4'pending',_utf8mb4'confirmed',_utf8mb4'rejected')", name: "candidate_matches_review_status"
   end
 
-  create_table "discoveries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.bigint "candidate_match_id", null: false
-    t.bigint "research_activity_id"
-    t.string "pathway", limit: 16, null: false
-    t.string "source_system", limit: 128, null: false
-    t.string "source_instance", limit: 128, null: false
-    t.string "external_id", null: false
-    t.datetime "retrieved_at", null: false
-    t.json "evidence", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index "`candidate_match_id`, `source_system`, `source_instance`, `external_id`, (if((`pathway` = _utf8mb4'station'),0,`research_activity_id`))", name: "index_discoveries_on_source_and_context", unique: true
-    t.index ["research_activity_id"], name: "index_discoveries_on_research_activity_id"
-    t.check_constraint "(json_type(`evidence`) in (_utf8mb4'OBJECT',_utf8mb4'ARRAY')) and (json_length(`evidence`) > 0)", name: "discoveries_evidence"
-    t.check_constraint "`pathway` in (_utf8mb4'station',_utf8mb4'activity')", name: "discoveries_pathway"
-  end
-
   create_table "import_runs", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "source_system", limit: 128, null: false
     t.string "source_instance", limit: 128, null: false
@@ -88,6 +71,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_221632) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["source_system", "source_instance", "station_external_id", "successful_at"], name: "index_import_runs_on_source_station_success"
+  end
+
+  create_table "match_evidence", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "candidate_match_id", null: false
+    t.bigint "research_activity_id"
+    t.string "pathway", limit: 16, null: false
+    t.string "source_system", limit: 128, null: false
+    t.string "source_instance", limit: 128, null: false
+    t.string "external_id", null: false
+    t.datetime "retrieved_at", null: false
+    t.json "signals", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "`candidate_match_id`, `source_system`, `source_instance`, `external_id`, (if((`pathway` = _utf8mb4'station'),0,`research_activity_id`))", name: "index_match_evidence_on_source_and_context", unique: true
+    t.index ["research_activity_id"], name: "index_match_evidence_on_research_activity_id"
+    t.check_constraint "(json_type(`signals`) in (_utf8mb4'OBJECT',_utf8mb4'ARRAY')) and (json_length(`signals`) > 0)", name: "match_evidence_signals"
+    t.check_constraint "`pathway` in (_utf8mb4'station',_utf8mb4'activity')", name: "match_evidence_pathway"
   end
 
   create_table "outputs", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -165,7 +165,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_221632) do
   add_foreign_key "candidate_matches", "outputs"
   add_foreign_key "candidate_matches", "research_activities", on_delete: :nullify
   add_foreign_key "candidate_matches", "stations"
-  add_foreign_key "discoveries", "candidate_matches", on_delete: :cascade
-  add_foreign_key "discoveries", "research_activities", on_delete: :nullify
+  add_foreign_key "match_evidence", "candidate_matches", on_delete: :cascade
+  add_foreign_key "match_evidence", "research_activities", on_delete: :nullify
   add_foreign_key "source_identifiers", "import_runs"
 end

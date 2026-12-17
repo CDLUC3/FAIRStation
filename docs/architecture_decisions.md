@@ -27,16 +27,18 @@ enrichment step can look up full text for known works. FAIR Station does
 not currently retrieve full text.
 
 Each station reviews an output once through a `CandidateMatch`. Its score and
-evidence can change while its review snapshot stays intact. A `Discovery`
-records the source, retrieval time and evidence for one station search or one
-activity search. Multiple activities can lead to the same candidate. Deleting
-an activity clears the link and preserves the discovery and review.
+evidence can change while its review snapshot stays intact. Each `MatchEvidence`
+record groups the signals that support a candidate for one source record and
+one search context. It identifies the provider, retrieval time, search
+pathway and optional research activity. A station name in the text and a
+matching investigator ORCID are examples of signals. Deleting an activity
+clears the link and preserves the evidence and review.
 
-Rails reads activity links through discoveries. The old candidate activity
+Rails reads activity links through `match_evidence`. The old candidate activity
 column stays in place during rollout. The backfill records those links as
 local assertions, retains saved OpenAlex search metadata when available and
 leaves Zotero library assertions on the candidate. Roll back application code
-without dropping the discoveries table once it contains new evidence.
+without dropping the `match_evidence` table once it contains new evidence.
 
 ## Release images and deployment
 

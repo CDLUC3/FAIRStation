@@ -3,11 +3,11 @@ class CandidateMatch < ApplicationRecord
 
   belongs_to :station
   belongs_to :output
-  has_many :discoveries, dependent: :delete_all
-  has_many :research_activities, -> { distinct }, through: :discoveries
+  has_many :match_evidence, dependent: :delete_all
+  has_many :research_activities, -> { distinct }, through: :match_evidence
 
   validates :output_id, uniqueness: { scope: :station_id }
-  validates_associated :discoveries, on: :update, if: :will_save_change_to_station_id?
+  validates_associated :match_evidence, on: :update, if: :will_save_change_to_station_id?
   validates :score, numericality: true
   validates :review_status, inclusion: { in: %w[pending confirmed rejected] }
   validates :reviewed_score, numericality: true, unless: -> { review_status == "pending" }
