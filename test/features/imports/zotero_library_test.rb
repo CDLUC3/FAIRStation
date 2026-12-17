@@ -56,9 +56,8 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     evidence = [ { "signal" => "zotero_seed", "label" => "In the first library", "strength" => 1.0 } ]
     outputs.each do |key, output|
       match = output.candidate_matches.sole
-      record = match.match_evidence.sole
       assert_equal [ "station", "zotero", "123", key, evidence ],
-        record.values_at(:pathway, :source_system, :source_instance, :external_id, :signals)
+        match.match_evidence.sole.values_at(:pathway, :source_system, :source_instance, :external_id, :signals)
       assert_equal [ @station, [], "confirmed", 1.0, 1.0, evidence ],
         [ match.station, match.research_activities, match.review_status, match.score, match.reviewed_score, match.reviewed_evidence ]
     end
@@ -78,7 +77,9 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     assert_nil pending.reviewed_evidence
     assert_equal [ "999", "SECOND01" ], pending.match_evidence.sole.values_at(:source_instance, :external_id)
     assert_equal "SECOND01", output.source_identifiers.find_by!(source_instance: "999").external_id
+    pending.record_review!(status: "rejected", score: 0.5, evidence: [ "Wrong site" ])
     assert_no_difference(COUNTS) { seed }
+    assert_equal [ "rejected", 0.5 ], pending.reload.values_at(:review_status, :reviewed_score)
     assert_equal "https://example.org/oak", output.reload.url
   end
 

@@ -33,6 +33,16 @@ class MatchEvidenceTest < ActiveSupport::TestCase
     end
   end
 
+  test "refreshing signals still checks station membership and changing the source rechecks uniqueness" do
+    record = MatchEvidence.create!(activity_attributes)
+    MatchEvidence.create!(activity_attributes.merge(external_id: "W2"))
+    assert_not record.update(external_id: "W2")
+    assert record.errors[:external_id].any?
+    @activity.stations.delete(@station)
+    assert_not record.reload.update(signals: [ "New match" ])
+    assert record.errors[:research_activity].any?
+  end
+
   test "changing a candidate's station cannot move an activity to another reserve" do
     MatchEvidence.create!(activity_attributes)
     assert_not @match.update(station: Station.create!(name: "Lassen"))

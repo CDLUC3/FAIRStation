@@ -30,14 +30,14 @@ module Imports
     end
 
     def seed_match(output)
-      match = @source.station.candidate_matches.lock.find_or_initialize_by(output: output)
+      match = @source.station.candidate_matches.lock.find_or_initialize_by(output:)
       return match if !@source.trusted? && match.review_status != "pending"
 
       match.score = 1.0
       if @source.trusted? && match.review_status == "pending" && match.reviewed_at.nil?
         match.assign_attributes(review_status: "confirmed", reviewed_score: 1.0, reviewed_evidence: @source.signals)
       end
-      match.save!
+      match.save! if match.has_changes_to_save?
       match
     end
   end
