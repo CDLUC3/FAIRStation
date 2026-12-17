@@ -16,6 +16,10 @@ module DmpWorks
       @signer = signer(region, credentials)
     end
 
+    def source_instance
+      @url.to_s.delete_suffix("/_search")
+    end
+
     def search(document)
       body = JSON.generate(document)
       response = @connection.post(@url.request_uri, body, signed_headers(body))

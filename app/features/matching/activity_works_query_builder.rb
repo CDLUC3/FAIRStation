@@ -2,6 +2,8 @@ module Matching
   class ActivityWorksQueryBuilder
     class InsufficientEvidence < StandardError; end
 
+    attr_reader :activity
+
     def initialize(station:, activity_id:)
       @station = station
       @activity = station.research_activities.find(activity_id)
@@ -19,12 +21,12 @@ module Matching
     private
 
     def criteria
-      { must: [ qualifying_evidence ], should: ranking_clauses, filter: publication_filters }.compact
+      roles = @activity.activity_people.eager_load(:person).order(:person_id, :id)
+      { must: [ qualifying_evidence(roles) ], should: ranking_clauses(roles.map(&:person)), filter: publication_filters }.compact
     end
 
-    def qualifying_evidence
-      roles = @activity.activity_people.where(is_principal_investigator: true).order(:person_id, :id).preload(:person)
-      memberships = roles.group_by(&:person)
+    def qualifying_evidence(roles)
+      memberships = roles.select(&:is_principal_investigator?).group_by(&:person)
       pis = memberships.keys
       raise InsufficientEvidence, "Matching requires an explicit PI." if pis.empty?
 
@@ -47,11 +49,11 @@ module Matching
       { bool: { filter: [ WorksQuery.text_phrase(nil, @station.name) ] } }
     end
 
-    def ranking_clauses
+    def ranking_clauses(team)
       [
         station_name_match,
         activity_title_match,
-        WorksQuery::TeamAuthors.clause(@activity),
+        WorksQuery::TeamAuthors.clause(team),
         *WorksQuery::ActivityTopic.clauses(@activity)
       ].compact
     end

@@ -131,3 +131,28 @@ matches might print the following.
 
 The preview only reads station and activity data. A provider failure or
 incomplete search exits nonzero.
+
+## Save matching works for one activity
+
+Use the same IDs and OpenSearch settings as the preview. This command runs a
+fresh search and writes the first page of up to 100 hits.
+
+```sh
+bin/rails 'matching:save_activity[STATION_ID,ACTIVITY_ID]'
+```
+
+Each hit is saved independently. The OpenSearch origin and index identify the
+source instance. Repeating the search refreshes evidence for that activity
+and preserves review decisions. A new candidate starts at score zero.
+OpenSearch relevance determines the order of the page.
+
+The JSON summary counts hits processed, including refreshes. For example, if
+one document conflicts with an existing output, the other hit can still save.
+
+```json
+{ "hits": 2, "saved": 1, "failures": [{ "id": "W1", "reason": "identity_conflict" }] }
+```
+
+A completed search with no hits succeeds with zero saves. A failed or
+incomplete search exits nonzero before saving anything. Individual save
+failures also cause a nonzero exit after the command reports the summary.
