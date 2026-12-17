@@ -94,15 +94,20 @@ class WorksQueryTest < ActiveSupport::TestCase
   end
 
   test "rescore uses local evidence only for the requested station" do
-    output = Output.create!(kind: "article")
-    candidate = @station.candidate_matches.create!(output:, score: 0)
+    candidate = @station.candidate_matches.create!(output: Output.create!(kind: "article"), score: 0)
     candidate.match_evidence.create!(pathway: "station", source_system: "openalex", source_instance: "api.openalex.org",
       external_id: "W1", retrieved_at: Time.current, signals: { matched_queries: [ "station_name" ] })
-    other = Station.create!(name: "Lassen").candidate_matches.create!(output:, score: 1)
+    other = Station.create!(name: "Lassen").candidate_matches.create!(output: candidate.output, score: 1)
     summary, = capture_io { run_task("rescore", @ids.first) }
     assert_equal({ "rescored" => 1 }, JSON.parse(summary))
     assert_in_delta 0.40, candidate.reload.score
     assert_equal 1, other.reload.score
+  end
+
+  test "rescore checks unchanged candidates in one batch without locking or writing" do
+    3.times { @station.candidate_matches.create!(output: Output.create!(kind: "article"), score: 0) }
+    summary, = assert_no_queries_match(/FOR UPDATE|^UPDATE/) { capture_io { run_task("rescore", @ids.first) } }
+    assert_equal({ "rescored" => 3 }, JSON.parse(summary))
   end
 
   private

@@ -28,6 +28,13 @@ class Matching::ScoreMatchTest < ActiveSupport::TestCase
     assert_equal 0, score
   end
 
+  test "a rescore rechecks evidence under lock before updating a stale candidate" do
+    add_activity(%w[pi_orcid_1])
+    stale = CandidateMatch.preload(:match_evidence).find(@candidate.id)
+    add_activity(%w[station_name])
+    assert_in_delta 0.70, @score.call(stale).value!.score
+  end
+
   test "ranking uses descending score and stable IDs for ties" do
     second = candidate
     third = candidate

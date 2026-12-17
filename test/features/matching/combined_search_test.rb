@@ -26,6 +26,19 @@ class Matching::CombinedSearchTest < ActiveSupport::TestCase
     @save = Matching::SaveMatch.new
   end
 
+  test "the first insert carries the score and an identical hit writes nothing" do
+    candidate = assert_no_queries_match(/UPDATE .*candidate_matches/) { @save.call(@activity_hit).value! }
+    assert_in_delta 0.30, candidate.reload.score
+    assert_no_queries_match(/^(INSERT|UPDATE|DELETE)/) { @save.call(@activity_hit).value! }
+  end
+
+  test "a repeat hit repairs an outdated score from all current evidence" do
+    candidate = @save.call(@station_hit).value!
+    @save.call(@activity_hit).value!
+    candidate.update!(score: 0)
+    assert_in_delta 0.70, @save.call(@station_hit).value!.score
+  end
+
   test "a station hit adds to the activity score once" do
     candidate = @save.call(@activity_hit).value!
     assert_in_delta 0.30, candidate.score

@@ -68,10 +68,13 @@ namespace :matching do
     station = find_station.call(task, args)
     score = Matching::ScoreMatch.new
     count = 0
-    station.candidate_matches.find_each do |candidate|
+    station.candidate_matches.preload(:match_evidence).find_each(batch_size: 100) do |candidate|
+      count += 1
+      next if candidate.score == Matching::ScoreMatch.calculate(candidate.match_evidence)
+
+      # Recheck changed scores under lock in case a search saved new evidence during the scan.
       result = score.call(candidate)
       abort "Could not score candidate #{candidate.id}: #{result.failure.last}" if result.failure?
-      count += 1
     end
     puts JSON.generate(rescored: count)
   end

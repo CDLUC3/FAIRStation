@@ -11,26 +11,26 @@ module Matching
 
     def call(candidate)
       candidate.with_lock do
-        candidate.score = score(candidate.match_evidence.pluck(:source_system, :signals))
+        candidate.score = self.class.calculate(candidate.match_evidence)
         step Failure([ :invalid_record, candidate.errors.to_hash ]) unless candidate.save
       end
       candidate
     end
 
-    private
+    def self.calculate(evidence)
+      rows = evidence.pluck(:source_system, :signals)
+      return 1.0 if rows.any? { |source, signals| library_seed?(source, signals) }
 
-    def score(evidence)
-      return 1.0 if evidence.any? { |source, signals| library_seed?(source, signals) }
-
-      queries = evidence.flat_map { |_, signals| signals.is_a?(Hash) ? Array(signals["matched_queries"]) : [] }
+      queries = rows.flat_map { |_, signals| signals.is_a?(Hash) ? Array(signals["matched_queries"]) : [] }
       POINTS.sum do |group|
         group.filter_map { |pattern, points| points if queries.any?(pattern) }.max.to_i
       end / 100.0
     end
 
-    def library_seed?(source, signals)
+    def self.library_seed?(source, signals)
       source == "zotero" && signals.is_a?(Array) &&
         signals.any? { |entry| entry.is_a?(Hash) && entry["signal"] == "zotero_seed" }
     end
+    private_class_method :library_seed?
   end
 end
