@@ -26,6 +26,18 @@ OpenSearch. Keep OpenAlex identifiers on existing outputs so a future
 enrichment step can look up full text for known works. FAIR Station does
 not currently retrieve full text.
 
+Each station reviews an output once through a `CandidateMatch`. Its score and
+evidence can change while its review snapshot stays intact. A `Discovery`
+records the source, retrieval time and evidence for one station search or one
+activity search. Multiple activities can lead to the same candidate. Deleting
+an activity clears the link and preserves the discovery and review.
+
+Rails reads activity links through discoveries. The old candidate activity
+column stays in place during rollout. The backfill records those links as
+local assertions, retains saved OpenAlex search metadata when available and
+leaves Zotero library assertions on the candidate. Roll back application code
+without dropping the discoveries table once it contains new evidence.
+
 ## Release images and deployment
 
 A Release Please version tag starts the [dev infrastructure pipeline](https://github.com/CDLUC3/fairstation-infrastructure).

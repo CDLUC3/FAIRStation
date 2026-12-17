@@ -40,7 +40,8 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     matches = @station.candidate_matches.order(:id).to_a
 
     matches.zip(%w[rejected confirmed]).each do |match, status|
-      match.update!(research_activity: activity)
+      match.discoveries.create!(pathway: "activity", research_activity: activity, source_system: "dmp_works",
+        source_instance: "works", external_id: match.output_id.to_s, retrieved_at: reviewed_at, evidence: [ "PI ORCID" ])
       travel_to reviewed_at do
         match.record_review!(status: status, score: 0.5, evidence: reviewed_evidence, note: "Reviewed by station staff")
       end
@@ -49,8 +50,8 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     travel_to(reviewed_at + 1.hour) { seed }
     matches.zip(%w[rejected confirmed]).each do |match, status|
       match.reload
-      assert_equal [ status, activity, 0.5, reviewed_evidence, "Reviewed by station staff", reviewed_at ],
-        [ match.review_status, match.research_activity, match.reviewed_score, match.reviewed_evidence, match.review_note, match.reviewed_at ]
+      assert_equal [ status, [ activity ], 0.5, reviewed_evidence, "Reviewed by station staff", reviewed_at ],
+        [ match.review_status, match.research_activities, match.reviewed_score, match.reviewed_evidence, match.review_note, match.reviewed_at ]
     end
   end
 
@@ -59,8 +60,8 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     evidence = [ { "signal" => "zotero_seed", "label" => "In the first library", "strength" => 1.0 } ]
     outputs.each_value do |output|
       match = output.candidate_matches.sole
-      assert_equal [ @station, nil, "confirmed", 1.0, evidence, 1.0, evidence ],
-        [ match.station, match.research_activity, match.review_status, match.score, match.evidence, match.reviewed_score, match.reviewed_evidence ]
+      assert_equal [ @station, [], "confirmed", 1.0, evidence, 1.0, evidence ],
+        [ match.station, match.research_activities, match.review_status, match.score, match.evidence, match.reviewed_score, match.reviewed_evidence ]
     end
   end
 
