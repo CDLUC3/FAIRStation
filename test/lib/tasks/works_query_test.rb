@@ -8,6 +8,14 @@ class WorksQueryTest < ActiveSupport::TestCase
     end
   end
 
+  class StationClient
+    def source_instance = "api.openalex.org"
+
+    def search_station_name(name)
+      [ { id: "W1", title: "Moss at #{name}", kind: "article" } ]
+    end
+  end
+
   setup do
     @station = Station.create!(name: "Glass Fen")
     @activity = ResearchActivity.create!(stations: [ @station ])
@@ -62,6 +70,27 @@ class WorksQueryTest < ActiveSupport::TestCase
     assert_empty output
     assert_match(/explicit PI/, error)
     assert_empty @station.candidate_matches
+  end
+
+  test "station preview and save need only a station ID" do
+    stub_const(OpenAlex, :Client, StationClient) do
+      preview, = assert_no_difference(%w[Output.count CandidateMatch.count MatchEvidence.count]) do
+        capture_io { run_task("preview_station", @ids.first) }
+      end
+      assert_equal "Moss at Glass Fen", JSON.parse(preview).sole.dig("work", "title")
+      summary, = capture_io { run_task("save_station", @ids.first) }
+      assert_equal 1, JSON.parse(summary)["saved"]
+      assert_equal "W1", @station.candidate_matches.sole.match_evidence.sole.external_id
+    end
+  end
+
+  test "station tasks reject missing, invalid or extra arguments" do
+    %w[preview_station save_station].each do |name|
+      [ [], [ "0" ], @ids ].each do |args|
+        _, error = capture_io { assert_raises(SystemExit) { run_task(name, *args) } }
+        assert_equal "Usage: bin/rails 'matching:#{name}[station_id]'\n", error
+      end
+    end
   end
 
   private
