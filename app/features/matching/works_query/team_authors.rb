@@ -1,8 +1,8 @@
 module Matching::WorksQuery
   # Boost a work when at least two distinct activity team names appear among its authors.
   module TeamAuthors
-    def self.clause(activity)
-      people = activity.people.order(:id).uniq { |person| ActiveSupport::Inflector.transliterate(person.name).squish.downcase }
+    def self.clause(team)
+      people = team.uniq { |person| ActiveSupport::Inflector.transliterate(person.name).squish.downcase }
       return if people.size < 2
 
       authors = people.map { |person| AuthorName.clause(person, label: "team_name") }

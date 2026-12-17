@@ -5,29 +5,24 @@ module Matching
     end
 
     def call(station:, activity_id:)
-      activity, document = step build_query(station, activity_id)
-      step search(document, station, activity)
+      builder = ActivityWorksQueryBuilder.new(station:, activity_id:)
+      search(builder.build, station, builder.activity)
+    rescue ActiveRecord::RecordNotFound => error
+      step Failure([ :activity_not_found, error.message ])
+    rescue ActivityWorksQueryBuilder::InsufficientEvidence => error
+      step Failure([ :insufficient_evidence, error.message ])
+    rescue DmpWorks::Client::Error => error
+      step Failure([ :provider_error, error.message ])
     end
 
     private
-
-    def build_query(station, activity_id)
-      builder = ActivityWorksQueryBuilder.new(station:, activity_id:)
-      Success([ builder.activity, builder.build ])
-    rescue ActiveRecord::RecordNotFound => error
-      Failure([ :activity_not_found, error.message ])
-    rescue ActivityWorksQueryBuilder::InsufficientEvidence => error
-      Failure([ :insufficient_evidence, error.message ])
-    end
 
     def search(document, station, activity)
       client = @client || DmpWorks::Client.new
       response = client.search(document)
       context = { station:, research_activity: activity, pathway: "activity", retrieved_at: Time.current,
         source_system: "dmp_works", source_instance: client.source_instance }
-      Success(response.fetch(:hits).map { |result| hit(result, context) })
-    rescue DmpWorks::Client::Error => error
-      Failure([ :provider_error, error.message ])
+      response.fetch(:hits).map { |result| hit(result, context) }
     end
 
     def hit(result, context)

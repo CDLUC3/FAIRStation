@@ -52,6 +52,16 @@ class Matching::ActivityContextTest < ActiveSupport::TestCase
     assert_equal [ "institutions.ror", "institutions.name.keyword" ], choices[:should].map { |term| term.fetch(:terms).keys.sole }
   end
 
+  test "a non-PI can boost the team match but cannot qualify as a PI" do
+    teammate = Person.create!(name: "Kit Moss")
+    @activity.activity_people.create!(person: teammate, role: "applicant", affiliation_name: "Other university")
+    query = Matching::ActivityWorksQueryBuilder.new(station: @station, activity_id: @activity.id).build
+    criteria = query.dig(:query, :bool)
+    assert_includes criteria[:should].to_json, "team_name_#{teammate.id}"
+    refute_includes criteria[:must].to_json, "Kit Moss"
+    refute_includes criteria[:must].to_json, "Other university"
+  end
+
   private
 
   def context
