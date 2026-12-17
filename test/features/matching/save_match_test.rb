@@ -10,12 +10,13 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
     @work = { kind: "article", title: "Oak regeneration", doi: "https://doi.org/10.1234/OAK" }
     @hit = Matching::Hit.new(station: @station, research_activity: nil, pathway: "station",
       source_system: "openalex", source_instance: "api.openalex.org", external_id: "W123",
-      retrieved_at: Time.utc(2026, 12, 10), work: @work, signals: [ "Station name" ])
+      retrieved_at: Time.utc(2026, 12, 10), work: @work, signals: { "matched_queries" => [ "station_name" ] })
   end
 
   test "saves one pending candidate, including the work's source identity and search evidence" do
     candidate = @save.call(@hit).value!
-    assert_equal [ @station, "pending", 0 ], candidate.values_at(:station, :review_status, :score)
+    assert_equal [ @station, "pending" ], candidate.values_at(:station, :review_status)
+    assert_in_delta 0.40, candidate.reload.score
     output = candidate.output
     assert_equal [ "article", "Oak regeneration", "10.1234/oak", @hit.retrieved_at ], output.values_at(:kind, :title, :doi, :retrieved_at)
     assert_equal [ "openalex", "api.openalex.org", "W123" ], output.source_identifiers.sole.values_at(:source_system, :source_instance, :external_id)
@@ -31,6 +32,7 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
     assert_equal [ @activity, other ], candidate.research_activities.order(:id).to_a
     assert_equal 2, candidate.output.source_identifiers.count
     assert_equal 3, candidate.match_evidence.count
+    assert_in_delta 0.70, candidate.reload.score
   end
 
   test "late responses cannot replace newer evidence" do
@@ -45,17 +47,16 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
     @activity.destroy!
     result = @save.call(activity_hit.with(research_activity: nil, signals: [ "Unrelated" ]))
     assert_equal :missing_activity, result.failure
-    assert_equal [ "PI ORCID" ], candidate.match_evidence.sole.signals
+    assert_equal activity_hit.signals, candidate.match_evidence.sole.signals
   end
 
   test "refreshes only the matching signals and keeps the decision and snapshot" do
     candidate = @save.call(@hit).value!
     candidate.record_review!(status: "rejected", score: 1, evidence: candidate.match_evidence.sole.signals, note: "Wrong site")
-    snapshot = candidate.reviewed_evidence
     @save.call(activity_hit).value!
     refresh = @hit.with(retrieved_at: @hit.retrieved_at + 1.day, signals: [ "Updated" ])
     assert_no_difference(COUNTS) { 2.times { assert_equal candidate, @save.call(refresh).value! } }
-    assert_equal [ "rejected", 1, snapshot, "Wrong site" ], candidate.reload.values_at(:review_status, :reviewed_score, :reviewed_evidence, :review_note)
+    assert_equal [ "rejected", 1, @hit.signals, "Wrong site" ], candidate.reload.values_at(:review_status, :reviewed_score, :reviewed_evidence, :review_note)
     assert_equal [ refresh.signals, activity_hit.signals ], candidate.match_evidence.order(:id).pluck(:signals)
     assert_equal refresh.retrieved_at, candidate.match_evidence.find_by!(pathway: "station").retrieved_at
   end
@@ -111,6 +112,6 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
 
   def activity_hit
     @hit.with(pathway: "activity", research_activity: @activity, source_system: "dmp_works",
-      source_instance: "works-index", external_id: "123", work: @work.merge(doi: "10.1234/oak"), signals: [ "PI ORCID" ])
+      source_instance: "works-index", external_id: "123", work: @work.merge(doi: "10.1234/oak"), signals: { "matched_queries" => %w[pi_orcid_42 station_name] })
   end
 end

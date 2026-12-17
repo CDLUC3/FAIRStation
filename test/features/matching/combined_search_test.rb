@@ -1,0 +1,49 @@
+require "test_helper"
+
+class Matching::CombinedSearchTest < ActiveSupport::TestCase
+  class StationClient
+    def source_instance = "api.openalex.org"
+
+    def search_station_name(_name)
+      [ { id: "W123", kind: "article", title: "Moss", doi: "10.1234/moss" } ]
+    end
+  end
+
+  class ActivityClient
+    def source_instance = "works-index"
+
+    def search(_query)
+      { hits: [ { id: "456", title: "Moss", doi: "https://doi.org/10.1234/MOSS", matched_queries: [ "pi_orcid_42" ] } ] }
+    end
+  end
+
+  setup do
+    station = Station.create!(name: "Glass Fen")
+    activity = ResearchActivity.create!(stations: [ station ])
+    activity.activity_people.create!(person: Person.create!(name: "Robin Fen"), role: "faculty", is_principal_investigator: true)
+    @activity_hit = Matching::SearchByActivity.new(client: ActivityClient.new).call(station:, activity_id: activity.id).value!.sole
+    @station_hit = Matching::SearchByStation.new(client: StationClient.new).call(station:).value!.sole
+    @save = Matching::SaveMatch.new
+  end
+
+  test "a station hit adds to the activity score once" do
+    candidate = @save.call(@activity_hit).value!
+    assert_in_delta 0.30, candidate.score
+    2.times { assert_equal candidate, @save.call(@station_hit).value! }
+    assert_in_delta 0.70, candidate.reload.score
+    assert_equal 2, candidate.match_evidence.count
+    assert_equal 2, candidate.output.source_identifiers.count
+  end
+
+  test "an activity adds to the station score and a refresh can lower it without changing a confirmation" do
+    candidate = @save.call(@station_hit).value!
+    candidate.record_review!(status: "confirmed", score: candidate.score, evidence: @station_hit.signals)
+    assert_in_delta 0.70, @save.call(@activity_hit).value!.score
+    refresh = @activity_hit.with(retrieved_at: @activity_hit.retrieved_at + 1.day, signals: { matched_queries: [ "pi_name_with_context" ] })
+    assert_in_delta 0.50, @save.call(refresh).value!.score
+    assert_in_delta 0.50, @save.call(@activity_hit).value!.score
+    assert_in_delta 0.40, candidate.reload.reviewed_score
+    assert_equal "confirmed", candidate.review_status
+    assert_equal @station_hit.signals.stringify_keys, candidate.reviewed_evidence
+  end
+end

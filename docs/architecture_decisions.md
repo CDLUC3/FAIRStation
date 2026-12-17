@@ -43,9 +43,12 @@ and optional bibliographic fields. A provider identifier can identify an
 output without a DOI. When linking a new identifier by DOI, conflicting
 titles require reconciliation. A failed save rolls back that hit.
 
-New candidates start at score zero. Refreshing a hit updates only its
-`MatchEvidence` record, preserving other sources and review snapshots.
-Both preview tasks remain read-only.
+Refreshing a hit replaces its own signals and preserves other evidence.
+In the same transaction, `Matching::ScoreMatch` recalculates the live score
+from the strongest match in each signal group across all saved evidence.
+[Candidate ranking](../README.md#rank-candidates-for-a-station) is independent
+of provider relevance and leaves review snapshots intact. Both preview tasks
+remain read-only.
 
 ## Release images and deployment
 
