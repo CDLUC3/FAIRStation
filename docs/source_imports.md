@@ -56,8 +56,8 @@ Choose a library key from [the Zotero configuration](../config/zotero_libraries.
 and substitute it for `LIBRARY`. Its station must already exist with the source
 identifier listed in that entry.
 
-Check existing OpenAlex leads before importing. If a lead already owns a
-DOI, Zotero can create a separate output without that DOI.
+Review existing duplicates individually. Reimporting a library will not
+merge records that already have separate identities.
 
 ```sh
 bin/rails 'zotero:seed[LIBRARY]'

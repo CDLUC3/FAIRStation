@@ -19,6 +19,23 @@ class OutputTest < ActiveSupport::TestCase
     end
   end
 
+  test "compares typographic variants without rewriting titles or dropping meaningful punctuation" do
+    title = "Café’s oak‐forest ( <I>Quercus</I> ) : Sites , 1‑2 ."
+    work = Output.new(title:)
+    assert work.same_title?("Cafe\u0301's oak-forest (Quercus): Sites, 1-2.")
+    assert_equal title, work.title
+    refute work.same_title?("Café's oak-forest (Quercus): Sites, 12.")
+    refute Output.new(title: "<i></i>").same_title?(nil)
+  end
+
+  test "compares subscript digits without dropping formula numbers or joining words" do
+    assert Output.new(title: "₀₁₂₃₄₅₆₇₈₉").same_title?("0123456789")
+    work = Output.new(title: "CO₂ enrichment")
+    refute work.same_title?("CO enrichment")
+    refute work.same_title?("CO3 enrichment")
+    refute work.same_title?("CO 2 enrichment")
+  end
+
   test "allows multiple outputs without DOIs" do
     Output.create!(kind: "article")
     output = Output.create!(kind: "dataset", doi: " ")
