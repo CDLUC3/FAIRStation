@@ -55,6 +55,12 @@ class DmpWorks::ClientTest < ActiveSupport::TestCase
     @stubs.verify_stubbed_calls
   end
 
+  test "the source identifies the selected index regardless of the endpoint's trailing slash" do
+    [ ENDPOINT, "#{ENDPOINT}/" ].each do |endpoint|
+      assert_equal "#{ENDPOINT}/works-v1", client(endpoint:, index: "works-v1").source_instance
+    end
+  end
+
   test "rejects invalid domains and index names before searching" do
     [ "http://example.org", "#{ENDPOINT}:65536", "#{ENDPOINT}/path", "#{ENDPOINT}?q=test" ].each do |endpoint|
       assert_raises(DmpWorks::Client::Error) { client(endpoint:) }

@@ -73,13 +73,11 @@ ID `27`). A fresh database loads it during setup. On an existing database, run
 only configured Zotero library and the default for `bin/rails zotero:seed`.
 To try the RAMS sync for the same station, run `bin/rails 'rams:sync[ucnature,27]'`.
 
-## Preview matching works
+## Discover works for a station
 
-Use local database IDs for a station and one of its activities. To inspect
-the query offline, run `bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]'`.
-
-For a read-only search, use a host that can reach the private DMP Works
-OpenSearch domain. Set its HTTPS origin and signing region. Override
+Use the **local station ID**, not the RAMS reserve ID. This command saves
+results. For activity searches, use a host with access to the private DMP
+Works domain and set its HTTPS origin and signing region. Override
 `DMP_WORKS_INDEX` if the index differs from `works-index`. For AWS SSO, run
 
 ```sh
@@ -87,8 +85,22 @@ export AWS_PROFILE=my-profile
 aws sso login --profile "$AWS_PROFILE"
 export AWS_REGION=us-west-2
 export DMP_WORKS_ENDPOINT=https://your-domain.us-west-2.es.amazonaws.com
-bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
+bin/rails 'matching:discover[STATION_ID]'
 ```
 
-Check the evidence before attributing a work to a project. An institution
-listed for the work may belong to a coauthor.
+The station name goes to OpenAlex even if activity searches fail. Store
+an optional OpenAlex key in encrypted Rails credentials under `openalex.api_key`.
+
+A nonzero exit can leave successful saves in place. Check `failures` before
+retrying. To inspect unresolved title and identity conflicts for this station, run
+
+```sh
+bin/rails 'matching:conflicts[STATION_ID]'
+```
+
+Each line pairs the provider's work and search evidence with the existing
+output. Keep this research data private. Compare the IDs, titles and DOIs
+before correcting the source and rerunning discovery. A successful retry with
+the corrected metadata clears that conflict from the list.
+
+For coverage checks, use staging because the development index has fewer works.
