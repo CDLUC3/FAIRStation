@@ -3,6 +3,40 @@
 These optional tasks run in development. Follow the [local quickstart](../README.md#quickstart)
 first, then run the commands from the repository root.
 
+## Debug a works query locally
+
+Install the AWS CLI and [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
+Sign in to the environment you need. To compare the same query on both,
+sign in to both profiles and change only the target.
+
+```sh
+aws sso login --profile uc3-dev-ops
+aws sso login --profile cdl-uc3-prd-ops
+
+echo '{"query":{"match_none":{}}}' > tmp/query.json
+script/search-works dev < tmp/query.json
+script/search-works staging < tmp/query.json
+```
+
+The example checks connectivity without returning documents. To debug a
+real query, replace the sample with an activity query using local station
+and activity IDs. You can edit the file before sending it to either index.
+
+```sh
+bin/rails runner 'puts JSON.pretty_generate(Matching::ActivityWorksQueryBuilder.new(station: Station.find(1), activity_id: 42).build)' > tmp/query.json
+script/search-works staging < tmp/query.json
+```
+
+Use `--profile NAME` after the target if your SSO profile has a different
+name. Staging shares an AWS account with production. The script checks
+the private `dmpworks` domain's environment tag (`dev` or `stg`) before
+forwarding through the DMP Tool dev proxy or staging Apollo task.
+It searches `works-index` once and prints JSON without saving candidates.
+
+If AWS denies `ssm:TerminateSession`, the script stops the local forward
+and prints the session ID to stderr. The remote session can remain active
+until an authorized operator closes it or it times out.
+
 ## Sync a reserve from RAMS
 
 Choose a RAMS connection from [the source configuration](../config/sources.yml)

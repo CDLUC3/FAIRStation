@@ -1,0 +1,122 @@
+#!/usr/bin/env ruby
+# Run one read-only OpenSearch query from a developer machine.
+require_relative "../config/boot"
+require "active_support/core_ext/object/blank"
+require "json"
+require "optparse"
+require "socket"
+require "timeout"
+require_relative "../app/clients/dmp_works/client"
+require_relative "../app/clients/dmp_works/search_response"
+
+TARGETS = {
+  "dev" => { tag: "dev", container: "opensearch-proxy", profile: "uc3-dev-ops" },
+  "staging" => { tag: "stg", container: "apollo", profile: "cdl-uc3-prd-ops" }
+}.freeze
+
+profile = nil
+options = OptionParser.new do |parser|
+  parser.banner = "Usage: script/search-works dev|staging [--profile NAME] < query.json"
+  parser.on("--profile NAME", "Override the selected environment's AWS profile") { |name| profile = name }
+  parser.separator "Example: echo '{\"query\":{\"match_none\":{}}}' | script/search-works dev"
+end
+begin
+  options.parse!
+rescue OptionParser::ParseError => error
+  abort "#{error.message}\n#{options}"
+end
+abort options.to_s unless ARGV.one? && TARGETS.key?(ARGV.first) && !$stdin.tty?
+
+ENVIRONMENT = ARGV.first
+TARGET = TARGETS.fetch(ENVIRONMENT)
+PROFILE = profile || TARGET.fetch(:profile)
+CLUSTER = "dmp-tool-#{TARGET.fetch(:tag)}-ecs-cluster-Fargate"
+SERVICE = "dmp-tool-#{TARGET.fetch(:tag)}-ecs-#{TARGET.fetch(:container)}"
+ENV["AWS_REGION"] = "us-west-2"
+Aws.config[:profile] = PROFILE
+
+# Override only the socket destination. TLS and SigV4 both use the domain host.
+class ForwardedWorksAdapter < Faraday::Adapter::NetHttp
+  def net_http_connection(env)
+    http = Net::HTTP.new(env.url.hostname, @connection_options.fetch(:port), nil)
+    http.ipaddr = "127.0.0.1"
+    http
+  end
+end
+
+def aws(*args, query:)
+  command = [ "aws", "--profile", PROFILE, *args, "--query", query, "--output", "text", "--no-cli-pager" ]
+  value = IO.popen(command, &:read).strip
+  abort "AWS lookup failed. Check access and run aws sso login --profile #{PROFILE}." unless $?.success?
+  abort "No #{args[1]} result for #{ENVIRONMENT} with profile #{PROFILE}." if value.empty? || value == "None"
+  value
+end
+
+def domain_host
+  arn, host = aws("opensearch", "describe-domain", "--domain-name", "dmpworks",
+                  query: "DomainStatus.[ARN,Endpoints.vpc]").split
+  tag = aws("opensearch", "list-tags", "--arn", arn, query: "TagList[?Key=='Environment'].Value | [0]")
+  unless tag == TARGET.fetch(:tag) && host&.start_with?("vpc-")
+    abort "Expected the private #{ENVIRONMENT} dmpworks domain. Check profile #{PROFILE}."
+  end
+  host
+end
+
+def session_target
+  task = aws("ecs", "list-tasks", "--cluster", CLUSTER, "--service-name", SERVICE, query: "taskArns[0]")
+  runtime = aws("ecs", "describe-tasks", "--cluster", CLUSTER, "--tasks", task,
+                query: "tasks[0].containers[?name=='#{TARGET.fetch(:container)}' && lastStatus=='RUNNING'].runtimeId | [0]")
+  "ecs:#{CLUSTER}_#{File.basename(task)}_#{runtime}"
+end
+
+def session_command(host, port)
+  [ "aws", "--profile", PROFILE, "ssm", "start-session", "--target", session_target,
+    "--document-name", "AWS-StartPortForwardingSessionToRemoteHost",
+    "--parameters", "host=#{host},portNumber=443,localPortNumber=#{port}" ]
+end
+
+def with_forward(host)
+  port = TCPServer.open("127.0.0.1", 0) { |socket| socket.addr[1] }
+  IO.popen(session_command(host, port), pgroup: true) do |session|
+    session_id = wait_for_port(session, port)
+    yield port
+  ensure
+    stop_session(session, session_id)
+  end
+end
+
+def stop_session(session, session_id)
+  closed = session_id && system("aws", "--profile", PROFILE, "ssm", "terminate-session", "--session-id", session_id, out: File::NULL)
+  warn "Could not terminate SSM session #{session_id}. Check active sessions for #{PROFILE}." if session_id && !closed
+  Process.kill("TERM", -session.pid) unless closed
+  Timeout.timeout(5) { session.read }
+rescue Timeout::Error
+  Process.kill("KILL", -session.pid)
+rescue Errno::ESRCH
+  # The plugin already exited.
+end
+
+def wait_for_port(session, port)
+  line = Timeout.timeout(30) { session.each_line.find { |text| text.include?("Port #{port} opened") } }
+  id = line&.match(/for sessionId (\S+)\.\s*\z/i)
+  abort "Session Manager could not open the #{ENVIRONMENT} connection." unless id
+  id[1]
+rescue Timeout::Error
+  abort "Timed out opening the #{ENVIRONMENT} connection."
+end
+
+begin
+  document = JSON.parse($stdin.read)
+  abort "Expected a JSON query object." unless document.is_a?(Hash)
+  host = domain_host
+  with_forward(host) do |port|
+    client = DmpWorks::Client.new(endpoint: "https://#{host}", index: "works-index", adapter: [ ForwardedWorksAdapter, { port: } ])
+    puts JSON.pretty_generate(client.search(document))
+  end
+rescue JSON::ParserError, DmpWorks::Client::Error => error
+  abort error.message
+rescue Aws::Errors::InvalidSSOCredentials, Aws::Errors::InvalidSSOToken, Aws::Sigv4::Errors::MissingCredentialsError
+  abort "AWS credentials unavailable. Run aws sso login --profile #{PROFILE}."
+rescue Errno::ENOENT => error
+  abort error.message
+end
