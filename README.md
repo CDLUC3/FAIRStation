@@ -1,10 +1,7 @@
 # FAIR Station
 
-**Connecting fieldwork, data, and research outputs.**
-
-FAIR Station is a community initiative building open infrastructure to connect research at field stations and marine labs with the people, places, data, and outputs that make up the research lifecycle, while advancing shared practices around identifiers, metadata, and research stewardship.
-
-Learn more at [fairstation.org](https://fairstation.org).
+[FAIR Station](https://fairstation.org) helps field stations and marine labs
+connect research projects with the people, data, and publications they produce.
 
 ## Quickstart
 
@@ -25,107 +22,7 @@ Local development and tests work without integration credentials. Run `bin/rails
 
 ## Developer documentation
 
-- [Source imports](docs/source_imports.md) covers optional local data, Zotero, and RAMS access and sync.
-- [Rails guidelines](docs/rails_guidelines.md) and [architecture decisions](docs/architecture_decisions.md) describe the application and its design.
-- [Git conventions](docs/git_conventions.md) and [GitHub setup](docs/github_setup.md) cover pull requests and releases.
-
-## Existing OpenAlex leads
-
-FAIR Station no longer searches OpenAlex by station name. Previously saved
-leads retain their source identifiers, evidence, and review decisions.
-
-Check for existing outputs before importing a Zotero library. If a saved lead
-owns the DOI before Zotero imports it, the Zotero importer can create a separate
-output without a DOI. Reconciling existing identities across the providers needs
-its own follow-up.
-
-## Build a works query for one activity
-
-```sh
-bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]'
-```
-
-Use local database IDs for a station and one of its research activities. The
-task prints an offline OpenSearch request body for the [DMP matcher works
-index](https://github.com/CDLUC3/dmptool-works-matching/blob/9599b7a019a6ae86aae34e90dc67b1fddeffea33/python/dmpworks/opensearch/mappings/works-mapping.json).
-A work qualifies if an author matches an explicit PI’s ORCID. Otherwise,
-the query looks for the PI’s full display name. For a two-part name like
-Robin Fen, it also accepts an author such as Robin Lee Fen if that author’s
-given name and surname match. Each part must contain only letters, with
-optional internal hyphens or apostrophes, to use this fallback.
-
-A PI name contributes one point whether the full name, the two parts, or
-both match. Either kind of name match requires at least one of the following.
-
-- The station name in its title or abstract
-- A multiword taxonomic or project keyword phrase in its title or abstract
-- An institution listed for that PI on this activity in RAMS
-
-Separate keywords with commas, semicolons, pipes, or newlines. Project keywords
-use the first 12 distinct phrases of up to six words with at least two words
-containing three consecutive letters. Single terms and email addresses are
-ignored. Station name, activity title and two distinct team author names can
-boost ranking. Project keyword and institution filters add no score of their own.
-Topic ranking uses the activity title, keywords and description, even when
-only the title is available. It rewards distinctive terms in the work’s title
-or abstract and shared two-word phrases in its title.
-
-For each PI membership, match the ROR ID if available, otherwise the exact
-normalized institution name. The index lists institutions for the entire work.
-A coauthor may have supplied the affiliation. Review the evidence before
-attributing a work to a project, even when the PI’s ORCID matches.
-
-In `matched_queries`, `pi_name_with_context` identifies the PI name and context
-condition. Look for `project_keyword_<index>` or `pi_name_with_institution_<person_id>`
-to identify the new evidence. A hit can also match `pi_orcid_<person_id>`.
-
-When the activity has a start date, publication dates must be on or after it.
-Insufficient evidence produces an explanation on stderr and a nonzero exit.
-
-## Preview matching works for one activity
-
-From a host with network access to the private OpenSearch domain, set the
-domain origin and signing region. The development domain uses the default index
-`works-index`. Set `DMP_WORKS_INDEX` to override it for another deployment.
-The AWS SDK uses its default credential chain. For an SSO profile, sign in before running the task.
-
-```sh
-export AWS_PROFILE=my-profile
-aws sso login --profile "$AWS_PROFILE"
-export AWS_REGION=us-west-2
-export DMP_WORKS_ENDPOINT=https://your-domain.us-west-2.es.amazonaws.com
-export DMP_WORKS_INDEX=works-index
-bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
-```
-
-If your SSO session expires, run `aws sso login --profile "$AWS_PROFILE"`
-again. In ECS, the SDK uses the application's task role. The client obtains
-the SDK credential provider from the STS client configuration and signs
-each search with its current credentials.
-
-### Reading the preview
-
-The activity query requests the first 100 works in relevance order. The
-preview prints a JSON object. For example, a completed search with no
-matches might print the following.
-
-```json
-{ "total": 0, "total_relation": "eq", "took_ms": 12, "hits": [] }
-```
-
-- `total` counts matching works across pages. `total_relation` is `eq` for an
-  exact count or `gte` for a lower bound. Both are `null` when a custom query
-  disables total tracking and OpenSearch omits the count.
-- `took_ms` measures search time reported by OpenSearch. It excludes local
-  setup and network time.
-- `hits` contains the requested page in OpenSearch order. An empty page can
-  still have a positive total, for example when testing a query with `"size": 0`.
-  Each hit includes the document `id`, relevance `score` (nullable), named
-  matches in `matched_queries`, and text fragments in `highlight`. Available
-  source fields include `doi`, `title`, `publication_date`, `work_type`,
-  `authors` with names (`full`) and ORCIDs (`orcid`), and `institutions` with
-  names (`name`) and ROR IDs (`ror`). Institutions are listed for the whole
-  work, so a matching institution may belong to a coauthor.
-
-The preview only reads station and activity data. A provider failure or
-incomplete search exits nonzero.
+- [Source imports and matching](docs/source_imports.md)
+- [Rails guidelines](docs/rails_guidelines.md)
+- [Git conventions and releases](docs/git_conventions.md)
+- [GitHub setup](docs/github_setup.md)

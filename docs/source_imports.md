@@ -42,11 +42,19 @@ reuses the local station, so a station seed is optional.
    bin/rails 'rams:sync[CONNECTION,RESERVE_ID]'
    ```
 
+Check the summary for skipped project IDs and stderr for ORCID warnings. If RAMS
+returns 404 for a project, check access and rerun the sync. Reruns preserve
+curated station metadata. Avoid overlapping syncs because they share a quota.
+The task prints the local archive path for checking source records.
+
 ## Import a public Zotero library
 
 Choose a library key from [the Zotero configuration](../config/zotero_libraries.yml)
 and substitute it for `LIBRARY`. Its station must already exist with the source
 identifier listed in that entry.
+
+Check existing OpenAlex leads before importing. If a lead already owns a
+DOI, Zotero can create a separate output without that DOI.
 
 ```sh
 bin/rails 'zotero:seed[LIBRARY]'
@@ -62,61 +70,22 @@ ID `27`). A fresh database loads it during setup. On an existing database, run
 only configured Zotero library and the default for `bin/rails zotero:seed`.
 To try the RAMS sync for the same station, run `bin/rails 'rams:sync[ucnature,27]'`.
 
-## How the RAMS sync works
+## Preview matching works
 
-FAIR Station imports research activity one reserve at a time. A visit at the
-selected reserve brings the RAMS project into scope. The project's team
-memberships supply its people and their roles.
+Use local database IDs for a station and one of its activities. To inspect
+the query offline, run `bin/rails 'matching:works_query[STATION_ID,ACTIVITY_ID]'`.
 
-```mermaid
-flowchart TD
-    client["Rams::Client fetches RAMS API pages"]
-    client -->|Parsed API responses| adapter["Imports::Rams::Adapter adds projects with a visit<br/>at this reserve to the import batch"]
-    adapter -->|Imports::Batch| importer["Imports::BatchImport matches and writes records"]
-    importer --> records["Research activities<br/>linked to stations and people"]
-    importer -.-> provenance["Provenance<br/>RAMS IDs and import receipt"]
+For a read-only search, use a host that can reach the private DMP Works
+OpenSearch domain. Set its HTTPS origin and signing region. Override
+`DMP_WORKS_INDEX` if the index differs from `works-index`. For AWS SSO, run
+
+```sh
+export AWS_PROFILE=my-profile
+aws sso login --profile "$AWS_PROFILE"
+export AWS_REGION=us-west-2
+export DMP_WORKS_ENDPOINT=https://your-domain.us-west-2.es.amazonaws.com
+bin/rails 'matching:preview_activity[STATION_ID,ACTIVITY_ID]'
 ```
 
-Each sync starts RAMS requests at least 250 milliseconds apart (up to 240 per
-minute). Overlapping syncs share the RAMS quota and pace their requests
-independently. On HTTP 429, the client retries the same request up to twice when
-RAMS sends a usable `Retry-After`. It waits for the longer delay if RAMS also sends
-a usable `RateLimit-Reset`. Each wait is limited to two minutes. Persistent
-throttling, a missing or unusable `Retry-After`, and a delay over two minutes stop
-the pull before it writes any records. Network errors and invalid or inconsistent
-pagination also stop the pull. Each new run fetches from the beginning.
-
-The adapter is configured for one reserve. It uses that reserve ID to filter
-visits in the API responses, then returns an in-memory `Imports::Batch`.
-The task counts distinct projects referenced by those visits. If a project detail
-request returns HTTP 404, the sync skips that project and its role and membership
-assertions. It imports the accessible projects and prints the skipped RAMS IDs.
-The archive retains the visits, and the receipt's retrieval metadata lists the
-skipped IDs under `project_detail_http_404_ids`. Existing records and links for
-skipped projects retain their prior provenance. Each rerun requests their details
-again. If every referenced project returns 404, the sync stops before writing.
-A reserve with no visits can still complete an empty sync.
-
-Within the caller's transaction, the importer writes stations, people,
-activities, and memberships in that order. Memberships retain the institution
-asserted by RAMS and its ROR ID when available. Owners and applicants are
-recorded as project roles even when they are absent from the team list.
-
-**On a rerun**, the importer uses record type and RAMS ID within the same source
-installation to find the local record. If a project visits two reserves, importing
-the second reserve adds a station link to the same activity. Existing station
-metadata stays intact. Reruns refresh mapped fields and reassign project roles
-when RAMS reports a change. The imported-record count includes existing records
-processed in that run.
-
-If another person already holds an ORCID, the importer warns on stderr and
-skips only that field. Both accounts keep their project links. When two new
-accounts claim the same ORCID, the first one imported keeps it. The source
-snapshot preserves the original claims. A different, unclaimed ORCID for a
-person who already has one still rolls back the import.
-
-**On success**, the task prints the local archive path under
-`tmp/source-imports/run-*`. An `ImportRun` receipt commits with the imported
-records and records the source, reserve, sync timestamps, archive paths, and
-checksums. Source identifiers link the records to that receipt. A failed import
-leaves the last successful sync time intact.
+Check the evidence before attributing a work to a project. An institution
+listed for the work may belong to a coauthor.

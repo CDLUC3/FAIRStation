@@ -52,9 +52,13 @@ already in the required format. Review it like any other PR.
 
 After releasable PRs land on `main`, Release Please opens or updates a release PR
 against `main`. Review the version and changelog, then squash-merge it. That
-publishes the GitHub release and tag. Publishing a tag starts image
-build and dev database preparation. Web promotion is a separate operator action.
-See [release images and deployment](architecture_decisions.md#release-images-and-deployment).
+publishes the GitHub release and tag.
+
+The [dev pipeline](https://github.com/CDLUC3/fairstation-infrastructure)
+builds the image and runs `db:prepare` on tag publication. **Keep migrations
+backward-compatible** because the previous web service can still be running.
+An operator selects the prepared image in Parameter Store for UC3 Autodeploy.
+Run `script/test-buildspec` to check [the build](../buildspec.yaml) locally.
 
 ## Rules
 

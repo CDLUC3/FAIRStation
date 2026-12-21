@@ -9,9 +9,6 @@
 3. Configure the release GitHub App credentials described below.
 4. Merge a releasable PR and review the resulting release PR.
 
-AWS deployment is not part of this setup yet. See #31 and
-[architecture decisions](architecture_decisions.md).
-
 ## Branch and tag protections
 
 `bin/configure-github` configures:
@@ -21,9 +18,8 @@ AWS deployment is not part of this setup yet. See #31 and
   and resolved conversations. No configured bypass actors.
 - `v*` tags: creation allowed, update and deletion blocked.
 
-The `policy` job requires every PR to target `main` and use a Conventional
-Commit title. Release Please's generated `chore(main): release ...` title passes.
-Title edits rerun the check.
+The `policy` job checks the title and base branch against the
+[pull request conventions](git_conventions.md#pull-requests).
 
 ## Release token
 
