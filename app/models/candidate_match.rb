@@ -1,14 +1,14 @@
 class CandidateMatch < ApplicationRecord
   belongs_to :station
-  belongs_to :research_activity, optional: true
   belongs_to :output
+  has_many :match_evidence, dependent: :delete_all
+  has_many :research_activities, -> { distinct }, through: :match_evidence
 
   validates :output_id, uniqueness: { scope: :station_id }
   validates :score, numericality: true
   validates :review_status, inclusion: { in: %w[pending confirmed rejected] }
   validates :reviewed_score, numericality: true, unless: -> { review_status == "pending" }
-  validate :research_activity_belongs_to_station
-  validate :validate_evidence
+  validates_associated :match_evidence, on: :update, if: :will_save_change_to_station_id?
   validate :validate_review_snapshot
 
   def record_review!(status:, score:, evidence:, note: nil)
@@ -16,16 +16,6 @@ class CandidateMatch < ApplicationRecord
   end
 
   private
-
-  def research_activity_belongs_to_station
-    return if research_activity.nil? || research_activity.stations.exists?(id: station_id)
-
-    errors.add(:research_activity, "must belong to the candidate's station")
-  end
-
-  def validate_evidence
-    errors.add(:evidence, "must be a nonempty object or array") unless structured_evidence?(evidence)
-  end
 
   def validate_review_snapshot
     if review_status == "pending"
