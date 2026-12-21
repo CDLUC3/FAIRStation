@@ -28,6 +28,7 @@ credentials such as `RELEASE_APP_PRIVATE_KEY` stay in GitHub Actions.
 - Preserve non-obvious rationale, constraints, and operational steps where
   people need them. Remove duplication and correct outdated instructions
   when changing a workflow.
+- Put one-time migration and rollout steps in the relevant PR description.
 - Create architecture decision records only when explicitly requested.
 
 ## Read when relevant
@@ -35,5 +36,4 @@ credentials such as `RELEASE_APP_PRIVATE_KEY` stay in GitHub Actions.
 - [README](README.md): local quickstart and verification.
 - [Source imports](docs/source_imports.md): RAMS access, Zotero imports, and works searches.
 - [Git conventions](docs/git_conventions.md): commit, branch, PR, and release rules.
-- [GitHub setup](docs/github_setup.md): branch protections and the release token.
 - [Rails guidelines](docs/rails_guidelines.md): code placement, migrations, testing, reserve access, and provenance.

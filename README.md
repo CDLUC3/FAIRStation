@@ -25,4 +25,3 @@ Local development and tests work without integration credentials. Run `bin/rails
 - [Source imports and matching](docs/source_imports.md)
 - [Rails guidelines](docs/rails_guidelines.md)
 - [Git conventions and releases](docs/git_conventions.md)
-- [GitHub setup](docs/github_setup.md)
