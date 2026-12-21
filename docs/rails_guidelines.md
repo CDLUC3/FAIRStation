@@ -37,7 +37,8 @@
 
 ## External-source provenance
 
-- Read RAMS data through its API.
+- FAIR Station owns its data model. Translate API responses in adapters so provider changes stay local.
+- Read RAMS data through its API. Scope source IDs to the installation and record type so a project visiting two reserves keeps one identity. Enforce reserve access separately.
 - Retain the source system, source identifier, retrieval time, and evidence for imports and matches.
 - Keep source assertions, inferred candidates, and human review decisions distinct.
 - Preserve identifier types, missing values, and source statuses. Handle identity conflicts explicitly.
