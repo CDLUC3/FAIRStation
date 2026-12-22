@@ -24,7 +24,10 @@ class Output < ApplicationRecord
 
   def normalized_title(value)
     # Ignore bibliographic formatting only when comparing an existing DOI claim.
-    value.to_s.downcase.unicode_normalize.gsub(%r{</?i>}, "").tr("’‐‑", "'-")
-      .tr("₀₁₂₃₄₅₆₇₈₉", "0123456789").squish.gsub(/ ([),.:])/, '\1').gsub("( ", "(")
+    # Indexes sometimes split a formula (CO 2) or a parenthesized name (O donata).
+    value.to_s.unicode_normalize.gsub(%r{</?i>}i, "").tr("’‐‑", "'-")
+      .tr("₀₁₂₃₄₅₆₇₈₉", "0123456789").squish
+      .gsub(/(?<=[A-Z]{2}) (?=\d\b)/, "").gsub(/(\([A-Z]) (?=[a-z]+\))/, '\1')
+      .downcase.gsub(/ ([),.:])/, '\1').gsub("( ", "(")
   end
 end

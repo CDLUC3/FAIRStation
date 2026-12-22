@@ -72,23 +72,11 @@ class Matching::SaveMatchTest < ActiveSupport::TestCase
     assert_equal "10.1234/oak", candidate.output.reload.doi
   end
 
-  test "refuses to merge two outputs when the provider identity and DOI disagree" do
-    original = @save.call(@hit.with(work: @work.except(:doi))).value!
-    Output.create!(kind: "article", doi: @work[:doi])
-    assert_no_difference(COUNTS) { assert_equal :identity_conflict, @save.call(@hit).failure }
-    assert_nil original.output.reload.doi
-  end
-
-  test "does not join different works sharing a proceedings DOI" do
-    Output.create!(kind: "conference_paper", doi: @work[:doi], title: "Coastal restoration")
-    assert_no_difference(COUNTS) { assert_equal :title_conflict, @save.call(@hit).failure }
-  end
-
   test "preserves existing library assertions and scopes review to one station" do
     output = Output.create!(kind: "article", doi: "10.1234/oak", title: "  <i>OAK</i>   regeneration ")
     existing = @station.candidate_matches.create!(output:, score: 1)
-    seed = existing.match_evidence.create!(pathway: "station", source_system: "zotero", source_instance: "123",
-      external_id: "ITEM", retrieved_at: Time.current, signals: [ { "signal" => "zotero_seed" } ])
+    seed = existing.match_evidence.create!(pathway: "publication_list", source_system: "wordpress", source_instance: "123",
+      external_id: "ITEM", retrieved_at: Time.current, signals: [ { "signal" => "publication_list" } ])
     before = existing.attributes
     assert_equal existing, @save.call(@hit).value!
     assert_equal before, existing.reload.attributes

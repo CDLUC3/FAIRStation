@@ -33,7 +33,9 @@ class OutputTest < ActiveSupport::TestCase
     work = Output.new(title: "CO₂ enrichment")
     refute work.same_title?("CO enrichment")
     refute work.same_title?("CO3 enrichment")
-    refute work.same_title?("CO 2 enrichment")
+    assert work.same_title?("CO 2 enrichment")
+    refute Output.new(title: "Part 2").same_title?("Part2")
+    refute Output.new(title: "A thing").same_title?("Athing")
   end
 
   test "allows multiple outputs without DOIs" do
