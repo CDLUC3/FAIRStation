@@ -72,7 +72,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_193227) do
   create_table "match_evidence", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "candidate_match_id", null: false
     t.bigint "research_activity_id"
-    t.string "pathway", null: false
+    t.string "pathway", limit: 24, null: false
     t.string "source_system", limit: 128, null: false
     t.string "source_instance", limit: 128, null: false
     t.string "external_id", null: false
@@ -80,10 +80,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_193227) do
     t.json "signals", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index "`candidate_match_id`, `source_system`, `source_instance`, `external_id`, (if((`pathway` = _utf8mb4'station'),0,`research_activity_id`))", name: "index_match_evidence_on_source_and_context", unique: true
+    t.index "`candidate_match_id`, `source_system`, `source_instance`, `external_id`, `pathway`, (if((`pathway` = _utf8mb4'activity'),`research_activity_id`,0))", name: "index_match_evidence_on_source_and_context", unique: true
     t.index ["research_activity_id"], name: "index_match_evidence_on_research_activity_id"
     t.check_constraint "(json_type(`signals`) in (_utf8mb4'OBJECT',_utf8mb4'ARRAY')) and (json_length(`signals`) > 0)", name: "match_evidence_signals"
-    t.check_constraint "`pathway` in (_utf8mb4'station',_utf8mb4'activity')", name: "match_evidence_pathway"
+    t.check_constraint "`pathway` in (_utf8mb4'station',_utf8mb4'activity',_utf8mb4'publication_list')", name: "match_evidence_pathway"
   end
 
   create_table "outputs", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

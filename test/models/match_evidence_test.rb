@@ -38,7 +38,7 @@ class MatchEvidenceTest < ActiveSupport::TestCase
   end
 
   test "the database prevents duplicate evidence from the same source in each context" do
-    [ @source, project(@activity) ].each do |attributes|
+    [ @source, @source.merge(pathway: "publication_list"), project(@activity) ].each do |attributes|
       row = @match.match_evidence.create!(attributes)
       duplicate = row.attributes.except("id")
       assert_raises(ActiveRecord::RecordNotUnique) { MatchEvidence.insert_all!([ duplicate ]) }

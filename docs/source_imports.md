@@ -49,6 +49,9 @@ The task prints the local archive path for checking source records.
 
 ## Import a public Zotero library
 
+Only configure lists curated by the station. Importing one confirms its works for
+that station and preserves previous human decisions.
+
 Choose a library key from [the Zotero configuration](../config/zotero_libraries.yml)
 and substitute it for `LIBRARY`. Its station must already exist with the source
 identifier listed in that entry.

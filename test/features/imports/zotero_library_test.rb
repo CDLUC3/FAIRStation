@@ -6,7 +6,7 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
   setup do
     @items = JSON.parse(file_fixture("zotero_items.json").read)
     @station = Station.create!(name: "First reserve")
-    @config = { group_id: "123", evidence_label: "In the first library", trusted: true }
+    @config = { group_id: "123", evidence_label: "In the first library" }
     @directory = Dir.mktmpdir
   end
 
@@ -33,7 +33,7 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     assert_equal [ refreshed_at ], MatchEvidence.distinct.pluck(:retrieved_at)
   end
 
-  test "trusted reimports preserve human decisions and their project associations" do
+  test "reimports preserve human decisions and their project associations" do
     @items = @items.first(2)
     seed
     activity = ResearchActivity.create!(stations: [ @station ])
@@ -59,16 +59,16 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
 
   test "records the confirmed station evidence for every output" do
     seed
-    evidence = [ { "signal" => "zotero_seed", "label" => "In the first library", "strength" => 1.0 } ]
+    evidence = [ { "signal" => "publication_list", "label" => "In the first library", "strength" => 1.0 } ]
     outputs.each do |key, output|
       match = output.candidate_matches.sole
       row = match.match_evidence.sole
-      assert_equal [ "station", "zotero", "123", key, evidence ], row.values_at(:pathway, :source_system, :source_instance, :external_id, :signals)
+      assert_equal [ "publication_list", "zotero", "123", key, evidence ], row.values_at(:pathway, :source_system, :source_instance, :external_id, :signals)
       assert_equal [ @station.id, "confirmed", 1.0, 1.0, evidence ], match.values_at(:station_id, :review_status, :score, :reviewed_score, :reviewed_evidence)
     end
   end
 
-  test "another library can independently track the same work pending review" do
+  test "another station can independently confirm the same work" do
     @items = [ @items.first ]
     seed
     output = outputs.fetch("ARTICLE01")
@@ -77,8 +77,8 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
     @items.first["key"] = "SECOND01"
     @items.first["data"]["url"] = "https://example.org/another-version"
     assert_difference({ "Output.count" => 0, "SourceIdentifier.count" => 1, "CandidateMatch.count" => 1 }) { seed }
-    assert_equal %w[confirmed pending], output.candidate_matches.order(:id).pluck(:review_status)
-    assert_nil @station.candidate_matches.sole.reviewed_evidence
+    assert_equal %w[confirmed confirmed], output.candidate_matches.order(:id).pluck(:review_status)
+    assert_equal "In the second library", @station.candidate_matches.sole.reviewed_evidence.sole["label"]
     assert_equal "SECOND01", output.source_identifiers.find_by!(source_instance: "999").external_id
     assert_no_difference(IMPORT_COUNTS) { seed }
     assert_equal "https://example.org/oak", output.reload.url

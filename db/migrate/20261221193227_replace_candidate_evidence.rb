@@ -16,14 +16,14 @@ class ReplaceCandidateEvidence < ActiveRecord::Migration[8.1]
     create_table :match_evidence do |t|
       t.references :candidate_match, null: false, index: false, foreign_key: { on_delete: :cascade }
       t.references :research_activity, foreign_key: { on_delete: :nullify }
-      t.string :pathway, null: false
+      t.string :pathway, limit: 24, null: false
       add_source(t)
       t.timestamps
     end
   end
 
   def add_source(t)
-    t.check_constraint "pathway IN ('station', 'activity')", name: "match_evidence_pathway"
+    t.check_constraint "pathway IN ('station', 'activity', 'publication_list')", name: "match_evidence_pathway"
     t.string :source_system, limit: 128, null: false
     t.string :source_instance, limit: 128, null: false
     t.string :external_id, null: false
@@ -34,8 +34,8 @@ class ReplaceCandidateEvidence < ActiveRecord::Migration[8.1]
   end
 
   def add_source_index(t)
-    # Index station hits as zero. MySQL allows multiple NULLs after projects are deleted.
-    t.index "candidate_match_id, source_system, source_instance, external_id, (IF(pathway = 'station', 0, research_activity_id))",
+    # Index non-project evidence as zero. MySQL allows multiple NULLs after projects are deleted.
+    t.index "candidate_match_id, source_system, source_instance, external_id, pathway, (IF(pathway = 'activity', research_activity_id, 0))",
       unique: true, name: "index_match_evidence_on_source_and_context"
   end
 end

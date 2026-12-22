@@ -20,24 +20,11 @@ module Imports
     private
 
     def seed_items(items, retrieved_at:)
+      list = @source.publication_list
       items.each do |item|
         output = @outputs.import(item, retrieved_at:)
-        match = seed_match(output)
-        evidence = match.match_evidence.find_or_initialize_by(pathway: "station", source_system: "zotero",
-          source_instance: @source.group_id, external_id: item.fetch("key"))
-        evidence.update!(signals: @source.evidence, retrieved_at:)
+        list.record!(output:, external_id: item.fetch("key"), retrieved_at:)
       end
-    end
-
-    def seed_match(output)
-      match = @source.station.candidate_matches.lock.find_or_initialize_by(output: output)
-      return match if !@source.trusted? && match.review_status != "pending"
-      match.score = 1.0
-      if @source.trusted? && match.review_status == "pending" && match.reviewed_at.nil?
-        match.assign_attributes(review_status: "confirmed", reviewed_score: 1.0, reviewed_evidence: @source.evidence)
-      end
-      match.save!
-      match
     end
   end
 end

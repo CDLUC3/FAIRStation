@@ -2,12 +2,16 @@ class MatchEvidence < ApplicationRecord
   belongs_to :candidate_match
   belongs_to :research_activity, optional: true
 
-  validates :pathway, inclusion: { in: %w[station activity] }
+  validates :pathway, inclusion: { in: %w[station activity publication_list] }
   validates :source_system, :source_instance, length: { maximum: 128 }
   validates :source_system, :source_instance, :external_id, :retrieved_at, presence: true
-  validates :research_activity, absence: true, if: -> { pathway == "station" }
+  validates :research_activity, absence: true, unless: -> { pathway == "activity" }
   validate :activity_belongs_to_station, if: -> { pathway == "activity" }
   validate :structured_signals
+
+  def publication_list?
+    pathway == "publication_list"
+  end
 
   private
 
