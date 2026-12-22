@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_193227) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -67,6 +67,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_193227) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["source_system", "source_instance", "station_external_id", "successful_at"], name: "index_import_runs_on_source_station_success"
+  end
+
+  create_table "match_conflicts", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "station_id", null: false
+    t.bigint "research_activity_id"
+    t.string "pathway", limit: 24, null: false
+    t.string "source_system", limit: 128, null: false
+    t.string "source_instance", limit: 128, null: false
+    t.string "external_id", null: false
+    t.string "reason", null: false
+    t.json "work", null: false
+    t.json "existing_output", null: false
+    t.json "signals", null: false
+    t.datetime "retrieved_at", null: false
+    t.datetime "resolved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "`station_id`, `source_system`, `source_instance`, `external_id`, (if((`pathway` = _utf8mb4'station'),0,`research_activity_id`))", name: "index_match_conflicts_on_source_and_context", unique: true
+    t.index ["research_activity_id"], name: "index_match_conflicts_on_research_activity_id"
+    t.index ["station_id"], name: "index_match_conflicts_on_station_id"
+    t.check_constraint "`pathway` in (_utf8mb4'station',_utf8mb4'activity')", name: "match_conflicts_pathway"
+    t.check_constraint "`reason` in (_utf8mb4'identity_conflict',_utf8mb4'title_conflict')", name: "match_conflicts_reason"
   end
 
   create_table "match_evidence", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -160,6 +182,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_193227) do
   add_foreign_key "activity_stations", "stations"
   add_foreign_key "candidate_matches", "outputs"
   add_foreign_key "candidate_matches", "stations"
+  add_foreign_key "match_conflicts", "research_activities", on_delete: :nullify
+  add_foreign_key "match_conflicts", "stations"
   add_foreign_key "match_evidence", "candidate_matches", on_delete: :cascade
   add_foreign_key "match_evidence", "research_activities", on_delete: :nullify
   add_foreign_key "source_identifiers", "import_runs"

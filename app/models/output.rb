@@ -14,4 +14,20 @@ class Output < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :doi, uniqueness: true, allow_nil: true
+
+  def same_title?(other_title)
+    normalized = normalized_title(title)
+    normalized.present? && normalized == normalized_title(other_title)
+  end
+
+  private
+
+  def normalized_title(value)
+    # Ignore bibliographic formatting only when comparing an existing DOI claim.
+    # Indexes sometimes split a formula (CO 2) or a parenthesized name (O donata).
+    value.to_s.unicode_normalize.gsub(%r{</?i>}i, "").tr("’‐‑", "'-")
+      .tr("₀₁₂₃₄₅₆₇₈₉", "0123456789").squish
+      .gsub(/(?<=[A-Z]{2}) (?=\d\b)/, "").gsub(/(\([A-Z]) (?=[a-z]+\))/, '\1')
+      .downcase.gsub(/ ([),.:])/, '\1').gsub("( ", "(")
+  end
 end

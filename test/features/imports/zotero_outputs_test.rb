@@ -23,6 +23,16 @@ class ZoteroOutputsTest < ActiveSupport::TestCase
     assert_equal "ARTICLE", output.source_identifiers.sole.external_id
   end
 
+  test "a later Zotero import links a discovered work without changing its metadata" do
+    output = Output.create!(kind: "article", doi: "10.1234/oak", title: "Oak habitat")
+    output.source_identifiers.create!(source_system: "openalex", source_instance: "api.openalex.org", external_id: "W1")
+    item = { "key" => "OAK", "data" => { "itemType" => "journalArticle", "title" => " <i>OAK</i> habitat ", "DOI" => output.doi } }
+
+    assert_equal output, import(item)
+    assert_equal "Oak habitat", output.reload.title
+    assert_equal %w[openalex zotero], output.source_identifiers.order(:id).pluck(:source_system)
+  end
+
   test "shares one output across four libraries when DOI and normalized title agree" do
     work = { "itemType" => "journalArticle", "title" => "Oak habitat", "DOI" => "10.1234/oak" }
     original = import("key" => "BOYD", "data" => work.merge("url" => "https://example.org/oak", "date" => "2021-05-01"))

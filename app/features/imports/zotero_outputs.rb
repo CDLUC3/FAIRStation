@@ -35,18 +35,12 @@ module Imports
 
     def shared_output(output, fields)
       return unless output && output.doi == fields[:doi]
-      title = normalized_title(fields[:title])
-      return unless title && title == normalized_title(output.title)
+      return unless output.same_title?(fields[:title])
 
       zotero_identities = output.source_identifiers.where(source_system: "zotero")
-      return unless zotero_identities.exists?
       return if zotero_identities.exists?(source_instance: @group_id)
 
       output
-    end
-
-    def normalized_title(title)
-      title.to_s.squish.downcase.unicode_normalize.presence
     end
 
     def attributes(item, retrieved_at:)
