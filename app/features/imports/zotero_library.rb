@@ -20,17 +20,11 @@ module Imports
     private
 
     def seed_items(items, retrieved_at:)
-      items.each { |item| seed_match(@outputs.import(item, retrieved_at: retrieved_at)) }
-    end
-
-    def seed_match(output)
-      match = @source.station.candidate_matches.lock.find_or_initialize_by(output: output)
-      return if !@source.trusted? && match.persisted? && match.review_status != "pending"
-      match.assign_attributes(score: 1.0, evidence: @source.evidence)
-      if @source.trusted? && match.review_status == "pending" && match.reviewed_at.nil?
-        match.assign_attributes(review_status: "confirmed", reviewed_score: 1.0, reviewed_evidence: @source.evidence)
+      list = @source.publication_list
+      items.each do |item|
+        output = @outputs.import(item, retrieved_at:)
+        list.record!(output:, external_id: item.fetch("key"), retrieved_at:)
       end
-      match.save!
     end
   end
 end
