@@ -1,7 +1,22 @@
 # Connect RAMS to the publication leads API
 
+Use the [RAMS contract](https://github.com/UCNRS-RAMS/ucnrs-rams/blob/3195dab19f5190694f3a8751e37507bdb000175a/docs/specs/fair-station-publication-leads.md#5-fair-station-api-contract-the-json)
+and [tested responses](../test/fixtures/files/rams) for the list, detail and
+decision endpoints (§§5.1–5.4). Email notification endpoints and Zotero
+writes are outside the pilot.
+
+Use `status: "deferred"` with `decided_by` and an optional `note` to set a
+lead aside or replace its note. Deferred leads remain available below the
+score threshold. Returning one to `pending` reapplies the current ranking.
+
+The RAMS backend must validate the selected project and supply the signed-in
+reviewer’s identity. FAIR Station trusts that identity.
 Send the bearer token over HTTPS and keep it out of browsers, URLs, and logs.
 The [RAMS import token](source_imports.md#sync-a-reserve-from-rams) is separate.
+
+Before displaying search highlights, sanitize them to allow only `em` tags
+without attributes. Check project attribution separately. An affiliation on
+a work can belong to a coauthor.
 
 ## Manage a RAMS client
 

@@ -14,10 +14,18 @@ class Matching::SearchByStationTest < ActiveSupport::TestCase
       assert_equal "Bearer secret", env.request_headers["Authorization"]
       assert_equal({ "cursor" => "*", "sort" => "publication_date:desc" }, env.params.extract!("cursor", "sort"))
       assert_equal({ "search" => '"Glass Fen"', "per_page" => "100",
-        "select" => "id,doi,display_name,publication_year,publication_date,type" }, env.params)
+        "select" => "id,doi,display_name,publication_year,publication_date,type,authorships,primary_location" }, env.params)
       [ 200, {}, { meta: { count: 0 }, results: [] }.to_json ]
     end
     assert_empty search.value!
+  end
+
+  test "retains venue and authors in station evidence" do
+    author = { display_name: "Maya Chen", orcid: "https://orcid.org/0000-0000-0000-0001" }
+    stub_page([ work.merge(authorships: [ { author: } ], primary_location: { source: { display_name: "Field Studies" } }) ])
+    signals = search.value!.sole.signals
+    assert_equal "Field Studies", signals[:venue]
+    assert_equal [ { full: "Maya Chen", orcid: author[:orcid] } ], signals[:authors]
   end
 
   test "returns normalized hits without research activities or writes" do

@@ -1,0 +1,56 @@
+{
+  "data": [
+    {
+      "match_id": 101,
+      "status": "pending",
+      "score": 0.7,
+      "confidence": "high",
+      "first_found_at": "2026-12-21T15:00:00.000Z",
+      "last_seen_at": "2026-12-21T15:00:00.000Z",
+      "output": {
+        "kind": "article",
+        "title": "Oaks",
+        "venue": null,
+        "published_year": 2026,
+        "published_on": "2026-06-03",
+        "authors": [
+          { "name": "Maya Chen", "orcid": "0000-0000-0000-0001" },
+          { "name": "Sam Rivera", "orcid": null }
+        ],
+        "doi": "10.5555/example.quail.101",
+        "url": "https://doi.org/10.5555/example.quail.101"
+      },
+      "projects": [
+        { "rams_project_id": 4201, "title": "Oak recovery after fire" }
+      ],
+      "evidence": [
+        {
+          "signal": "pi_orcid",
+          "points": 30,
+          "rams_project_id": 4201,
+          "source": "FAIR Station Matching",
+          "details": { "person": { "name": "Maya Chen", "orcid": "0000-0000-0000-0001" } }
+        },
+        {
+          "signal": "station_name",
+          "points": 40,
+          "rams_project_id": null,
+          "source": "openalex",
+          "details": { "station_name": "Quail Ridge Reserve" }
+        }
+      ],
+      "deferral": null,
+      "decision": null
+    }
+  ],
+  "meta": {
+    "reserve": { "rams_reserve_id": 27, "name": "Quail Ridge Reserve" },
+    "status": "pending",
+    "counts": { "pending": 1, "deferred": 0, "confirmed": 0, "dismissed": 0 },
+    "exclude_kinds": [],
+    "page": 1,
+    "per_page": 30,
+    "total_pages": 1,
+    "generated_at": "2026-12-21T15:00:00.000Z"
+  }
+}

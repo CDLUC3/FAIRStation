@@ -15,6 +15,7 @@ module Imports
       match = station.candidate_matches.lock.find_or_initialize_by(output:)
       match.score = 1.0
       if match.review_status == "pending" && match.reviewed_at.nil?
+        match.clear_deferral
         match.assign_attributes(review_status: "confirmed", reviewed_score: 1.0, reviewed_evidence: signals)
       end
       match.save!

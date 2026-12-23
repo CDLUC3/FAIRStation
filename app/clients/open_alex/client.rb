@@ -5,7 +5,7 @@ module OpenAlex
     HOST = "api.openalex.org"
     BASIC_PAGING_LIMIT = 10_000
     PAGE_SIZE = 100
-    RETURN_FIELDS = "id,doi,display_name,publication_year,publication_date,type"
+    RETURN_FIELDS = "id,doi,display_name,publication_year,publication_date,type,authorships,primary_location"
     class Error < StandardError; end
 
     def initialize(api_key: Rails.application.credentials.dig(:openalex, :api_key), adapter: Faraday.default_adapter)
@@ -81,7 +81,19 @@ module OpenAlex
       raise Error, "Invalid OpenAlex work" unless id
 
       { id:, doi: work["doi"], title: work["display_name"], url: work["id"], kind: work["type"].to_s.tr("-", "_"),
-        publication_date: work["publication_date"], publication_year: work["publication_year"] }
+        publication_date: work["publication_date"], publication_year: work["publication_year"],
+        authors: authors(work), venue: work.dig("primary_location", "source", "display_name") }
+    rescue TypeError
+      raise Error, "Invalid OpenAlex citation"
+    end
+
+    def authors(work)
+      Array(work["authorships"]).filter_map do |entry|
+        author = entry["author"] if entry.is_a?(Hash)
+        next unless author.is_a?(Hash) && author["display_name"].present?
+
+        { full: author["display_name"], orcid: author["orcid"] }
+      end
     end
   end
 end

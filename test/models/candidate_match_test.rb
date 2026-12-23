@@ -62,6 +62,23 @@ class CandidateMatchTest < ActiveSupport::TestCase
     end
   end
 
+  test "a pending match cannot carry decision metadata even on bulk writes" do
+    attributes = { station_id: @station.id, output_id: @output.id, score: 0.4, decided_by_rams_user_id: 12,
+      decided_by_name: "Pat Manager", reviewed_at: Time.current, rams_project_id: 42 }
+    assert_not CandidateMatch.new(attributes).valid?
+    assert_raises(ActiveRecord::StatementInvalid) { CandidateMatch.insert_all!([ attributes ]) }
+  end
+
+  test "deferrals require an actor and cannot coexist with a decision" do
+    match = @station.candidate_matches.create!(output: @output, score: 0.6)
+    refute match.update(deferred_at: Time.current)
+    assert_raises(ActiveRecord::StatementInvalid) { match.update_columns(deferral_note: "Unattributed") }
+    match.reload.record_review!(status: "confirmed", score: 0.6, evidence: [ "Station" ])
+    attrs = { deferred_at: Time.current, deferred_by_name: "Pat", deferred_by_rams_user_id: 12 }
+    refute match.update(attrs)
+    assert_raises(ActiveRecord::StatementInvalid) { match.update_columns(attrs) }
+  end
+
   test "candidate requires a numeric score and a recognized review status" do
     match = @station.candidate_matches.build(output: @output, score: "unknown", review_status: "unknown")
     assert_not match.valid?

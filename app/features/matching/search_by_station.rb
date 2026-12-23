@@ -25,10 +25,17 @@ module Matching
     def search(station, name)
       works = @client.search_station_name(name)
       context = { station:, research_activity: nil, pathway: "station", retrieved_at: Time.current,
-        source_system: "openalex", source_instance: @client.source_instance, signals: { matched_queries: [ "station_name" ], station_name: name } }
-      works.map { |work| Hit.from_result(work, **context) }
+        source_system: "openalex", source_instance: @client.source_instance }
+      works.map { |work| station_hit(work, name, context) }
     rescue OpenAlex::Client::Error, Hit::InvalidWork => error
       step Failure([ :provider_error, error.message ])
+    end
+
+    private
+
+    def station_hit(work, name, context)
+      signals = work.slice(:authors, :venue).compact_blank.merge(matched_queries: [ "station_name" ], station_name: name)
+      Hit.from_result(work, **context, signals:)
     end
   end
 end
