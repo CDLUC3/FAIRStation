@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_230201) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -35,6 +35,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.index ["research_activity_id", "station_id"], name: "index_activity_stations_on_research_activity_id_and_station_id", unique: true
     t.index ["research_activity_id"], name: "index_activity_stations_on_research_activity_id"
     t.index ["station_id"], name: "index_activity_stations_on_station_id"
+  end
+
+  create_table "api_client_stations", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "api_client_id", null: false
+    t.bigint "station_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["api_client_id", "station_id"], name: "index_api_client_stations_on_api_client_id_and_station_id", unique: true
+    t.index ["station_id"], name: "index_api_client_stations_on_station_id"
+  end
+
+  create_table "api_clients", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "token_digest", limit: 64, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_api_clients_on_token_digest", unique: true
   end
 
   create_table "candidate_matches", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -180,6 +198,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
   add_foreign_key "activity_people", "research_activities"
   add_foreign_key "activity_stations", "research_activities"
   add_foreign_key "activity_stations", "stations"
+  add_foreign_key "api_client_stations", "api_clients"
+  add_foreign_key "api_client_stations", "stations"
   add_foreign_key "candidate_matches", "outputs"
   add_foreign_key "candidate_matches", "stations"
   add_foreign_key "match_conflicts", "research_activities", on_delete: :nullify
