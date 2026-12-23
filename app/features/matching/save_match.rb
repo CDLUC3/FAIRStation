@@ -22,7 +22,7 @@ module Matching
     def save_match(station, output, hit)
       candidate = station.candidate_matches.lock.find_or_initialize_by(output:)
       # A cached read can predate the candidate lock and hide a newer refresh.
-      step MatchEvidence.uncached { record_evidence(candidate, hit) }
+      step MatchEvidence.uncached { save_candidate(candidate, hit) }
       resolve_conflict(station, hit)
       candidate
     end
@@ -72,15 +72,21 @@ module Matching
       conflicts.lock.take&.update!(resolved_at: hit.retrieved_at)
     end
 
-    def record_evidence(candidate, hit)
-      if candidate.new_record?
-        candidate.score = 0
-        step persist(candidate)
-        evidence = candidate.match_evidence.build(hit.evidence_key)
-      else
-        evidence = candidate.match_evidence.find_or_initialize_by(hit.evidence_key)
-      end
-      refresh(evidence, hit)
+    def save_candidate(candidate, hit)
+      return create_candidate(candidate, hit) if candidate.new_record?
+
+      evidence = candidate.match_evidence.find_or_initialize_by(hit.evidence_key)
+      step refresh(evidence, hit)
+      candidate.score = ScoreMatch.calculate(candidate.match_evidence.reload)
+      candidate.will_save_change_to_score? ? persist(candidate) : Success(candidate)
+    end
+
+    def create_candidate(candidate, hit)
+      evidence = MatchEvidence.new(**hit.evidence_key, signals: hit.signals, retrieved_at: hit.retrieved_at)
+      candidate.score = ScoreMatch.calculate([ evidence ])
+      step persist(candidate)
+      evidence.candidate_match = candidate
+      persist(evidence)
     end
 
     def refresh(evidence, hit)

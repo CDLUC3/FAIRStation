@@ -22,7 +22,7 @@ class Matching::DiscoverTest < ActiveSupport::TestCase
     assert_equal [ 3, 3, [ skipped.id ], [] ], summary.values_at(:hits, :saved, :skipped_activity_ids, :failures)
     candidate = @station.candidate_matches.sole
     assert_equal [ first.id, second.id ], candidate.research_activity_ids.sort
-    assert_equal 0, candidate.score
+    assert_in_delta 0.70, candidate.score
   end
 
   test "reports a full activity page separately from skipped activities and an empty station search" do
@@ -81,7 +81,7 @@ class Matching::DiscoverTest < ActiveSupport::TestCase
     candidate.record_review!(status: "rejected", score: candidate.score, evidence: { reason: "Wrong project" })
     summary = @discover.call(station: @station)
     assert_equal [ 2, [] ], summary.values_at(:saved, :failures)
-    assert_equal [ candidate.id, "rejected", 0 ], @station.candidate_matches.sole.values_at(:id, :review_status, :reviewed_score)
+    assert_equal [ candidate.id, "rejected", 0.70 ], @station.candidate_matches.sole.values_at(:id, :review_status, :reviewed_score)
     assert_equal 2, candidate.match_evidence.count
   end
 

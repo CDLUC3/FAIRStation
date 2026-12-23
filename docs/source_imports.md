@@ -108,3 +108,7 @@ before correcting the source and rerunning discovery. A successful retry with
 the corrected metadata clears that conflict from the list.
 
 For coverage checks, use staging because the development index has fewer works.
+
+After a scoring change, discovery refreshes only the hits it saves again.
+Check for older scores before comparing runs. A score sets review priority
+and does not measure the probability of a match.

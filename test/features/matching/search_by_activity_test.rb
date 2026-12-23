@@ -33,7 +33,7 @@ class Matching::SearchByActivityTest < ActiveSupport::TestCase
     end
     assert_equal [ @activity ], candidate.research_activities.to_a
     assert_equal work[:matched_queries], candidate.match_evidence.sole.signals.fetch("matched_queries")
-    assert_equal 0, candidate.score
+    assert_in_delta 0.50, candidate.score
   end
 
   test "preserves missing metadata, year precision and unknown work types" do
