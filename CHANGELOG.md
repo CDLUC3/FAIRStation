@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.3.0](https://github.com/CDLUC3/FAIRStation/compare/v1.2.0...v1.3.0) (2026-12-23)
+
+
+### Features
+
+* **matching:** discover works by station and research activity ([#153](https://github.com/CDLUC3/FAIRStation/issues/153)) ([68ee07d](https://github.com/CDLUC3/FAIRStation/commit/68ee07d43c598449467ce30a1303d2bd1ce41eba))
+* **matching:** save discoveries and deduplicate outputs ([#152](https://github.com/CDLUC3/FAIRStation/issues/152)) ([c2997d6](https://github.com/CDLUC3/FAIRStation/commit/c2997d6e63105a4978b1c3b106b2cf185093bf06))
+* **matching:** score candidates and filter the review queue ([#154](https://github.com/CDLUC3/FAIRStation/issues/154)) ([ca46467](https://github.com/CDLUC3/FAIRStation/commit/ca4646711263f897d48235018417822f58cba8a9))
+* **matching:** store discoveries separately from candidate reviews ([#151](https://github.com/CDLUC3/FAIRStation/issues/151)) ([d4f3a42](https://github.com/CDLUC3/FAIRStation/commit/d4f3a42419fcafe787db71c5a10637686caf8184))
+
+
+### Documentation
+
+* keep the README focused on getting started ([#159](https://github.com/CDLUC3/FAIRStation/issues/159)) ([89e0e46](https://github.com/CDLUC3/FAIRStation/commit/89e0e461e2697603f66d18bbd2215286b839d48f))
+* remove the Honeybadger and station PR prompts ([#161](https://github.com/CDLUC3/FAIRStation/issues/161)) ([a104ab7](https://github.com/CDLUC3/FAIRStation/commit/a104ab74691695ad5479aa9245ecaab8fde2a836))
+
 ## [1.2.0](https://github.com/CDLUC3/FAIRStation/compare/v1.1.0...v1.2.0) (2026-12-16)
 
 
