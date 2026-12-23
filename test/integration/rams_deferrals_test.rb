@@ -75,7 +75,7 @@ class RamsDeferralsTest < ActionDispatch::IntegrationTest
     assert_empty list(status: "deferred")["data"]
   end
 
-  test "deferrals are paginated beyond the pending cap" do
+  test "deferrals are paginated beyond the first page" do
     31.times { review(candidate, "deferred") }
     page = list(status: "deferred", page: 2)
     assert_equal 31, page.dig("meta", "counts", "deferred")

@@ -1,7 +1,5 @@
 module Matching
-  # RAMS shows one capped list to review and pages through deferrals and past decisions.
   class LeadQueue
-    LIMIT = 30
     STATUSES = %w[pending confirmed dismissed deferred].freeze
 
     attr_reader :exclude_kinds
@@ -14,18 +12,24 @@ module Matching
     def counts
       @counts ||= begin
         totals = decided.group(:review_status).count
-        { pending: pending.limit(LIMIT).count, confirmed: totals.fetch("confirmed", 0),
+        { pending: pending.count, confirmed: totals.fetch("confirmed", 0),
           dismissed: totals.fetch("rejected", 0), deferred: deferred.count }
       end
     end
 
     def page(status, page, per_page)
-      return pending.limit(LIMIT) if status == "pending"
-      leads = status == "deferred" ? deferred.order(deferred_at: :desc, id: :desc) : decisions(status)
-      leads.limit(per_page).offset((page - 1) * per_page)
+      leads_for(status).limit(per_page).offset((page - 1) * per_page)
     end
 
     private
+
+    def leads_for(status)
+      case status
+      when "pending" then pending
+      when "deferred" then deferred.order(deferred_at: :desc, id: :desc)
+      else decisions(status)
+      end
+    end
 
     def pending
       ReviewQueue.for(@station).titled.where.not(outputs: { kind: exclude_kinds })

@@ -5,6 +5,14 @@ and [tested responses](../test/fixtures/files/rams) for the list, detail and
 decision endpoints (§§5.1–5.4). Email notification endpoints and Zotero
 writes are outside the pilot.
 
+All four tabs use `page` (starting at 1) and `per_page` (default and maximum
+30). This supersedes the pending cap in the linked contract. For example,
+`GET /api/v1/reserves/27/leads?status=pending&page=2` returns matches 31–60
+in descending score order, with ties broken by ascending match ID.
+`meta.counts.pending` counts all eligible matches after filtering. Use
+`meta.total_pages` for navigation. Refresh the current page after a decision
+because later matches can move up.
+
 Use `status: "deferred"` with `decided_by` and an optional `note` to set a
 lead aside or replace its note. Deferred leads remain available below the
 score threshold. Returning one to `pending` reapplies the current ranking.

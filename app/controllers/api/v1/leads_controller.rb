@@ -1,13 +1,14 @@
 class Api::V1::LeadsController < Api::V1::BaseController
+  MAX_PER_PAGE = 30
+
   before_action :set_queue, only: %i[index decision]
 
   def index
     status = params.fetch(:status, "pending")
     page = positive_number(:page, 1)
-    size = positive_number(:per_page, Matching::LeadQueue::LIMIT)
-    return invalid_page unless Matching::LeadQueue::STATUSES.include?(status) && page && size && size <= Matching::LeadQueue::LIMIT
+    size = positive_number(:per_page, MAX_PER_PAGE)
+    return invalid_page unless Matching::LeadQueue::STATUSES.include?(status) && page && size && size <= MAX_PER_PAGE
 
-    page, size = 1, Matching::LeadQueue::LIMIT if status == "pending"
     leads = @queue.page(status, page, size).preload(:match_evidence, :output)
     render json: { data: serialize(leads), meta: metadata(status, page, size) }
   end

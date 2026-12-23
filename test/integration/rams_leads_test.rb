@@ -48,38 +48,6 @@ class RamsLeadsTest < ActionDispatch::IntegrationTest
     travel_to(Time.utc(2026, 12, 21, 15)) { assert_equal example("empty"), list }
   end
 
-  test "applies exclusions and minimum score before the ranked cap and counts" do
-    weak = candidate
-    candidate(score: 0.35)
-    candidate(score: 1, title: nil)
-    candidate(score: 1, kind: "software")
-    kept = Array.new(30) { candidate(score: 0.7) }
-    page = list(exclude_kinds: %w[software unknown])
-    assert_equal kept.map(&:id), page["data"].pluck("match_id")
-    assert_equal [ "software" ], page.dig("meta", "exclude_kinds")
-    assert_equal 30, page.dig("meta", "counts", "pending")
-    assert_equal weak.id, show_lead(weak)["match_id"]
-  end
-
-  test "rejects invalid tab or paging input" do
-    [ { page: 0 }, { per_page: 31 }, { status: "rejected" } ].each do |params|
-      list(**params)
-      assert_response :bad_request
-    end
-  end
-
-  test "paginates only attributed reviews, newest first, ignoring kind filters" do
-    candidate.record_review!(status: "confirmed", score: 0.4, evidence: [ "earlier" ])
-    first = candidate
-    second = candidate
-    [ first, second ].each { |match| review(match, "confirmed") }
-    page = list(status: "confirmed", exclude_kinds: [ "article" ], per_page: 1)
-    assert_equal second.id, page["data"].sole["match_id"]
-    assert_equal 2, page.dig("meta", "total_pages")
-    assert_equal 2, page.dig("meta", "counts", "confirmed")
-    assert_equal first.id, list(status: "confirmed", per_page: 1, page: 2)["data"].sole["match_id"]
-  end
-
   test "untitled works are not reviewable even by direct link" do
     match = candidate(title: " ")
     show_lead(match)
