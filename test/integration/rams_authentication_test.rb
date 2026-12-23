@@ -38,6 +38,18 @@ class RamsAuthenticationTest < ActionDispatch::IntegrationTest
     assert_equal [ 987 ], show_lead(match)["projects"].pluck("rams_project_id")
   end
 
+  test "review history uses the authenticated installation for client and project attribution" do
+    @station = station(27, instance: "other")
+    match = oak_candidate
+    client, token = ApiClient.issue!(name: "Other RAMS", source_instance: "other")
+    @headers = { "Authorization" => "Bearer #{token}" }
+    review(match, "confirmed", source_instance: "ucnature")
+    assert_response :success
+    event = match.match_reviews.sole
+    assert_equal client, event.api_client
+    assert_equal [ 987 ], event.suggested_projects.pluck("rams_project_id")
+  end
+
   test "rotation and deactivation take effect on the next request" do
     token = @client.rotate_token!
     list

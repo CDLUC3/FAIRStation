@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_184520) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_184657) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -66,6 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_184520) do
     t.bigint "deferred_by_rams_user_id"
     t.string "deferred_by_name"
     t.text "deferral_note"
+    t.string "scoring_version"
     t.index ["output_id"], name: "index_candidate_matches_on_output_id"
     t.index ["station_id", "deferred_at"], name: "index_candidate_matches_on_station_deferral"
     t.index ["station_id", "output_id"], name: "index_candidate_matches_on_station_id_and_output_id", unique: true
@@ -128,6 +129,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_184520) do
     t.index ["research_activity_id"], name: "index_match_evidence_on_research_activity_id"
     t.check_constraint "(json_type(`signals`) in (_utf8mb4'OBJECT',_utf8mb4'ARRAY')) and (json_length(`signals`) > 0)", name: "match_evidence_signals"
     t.check_constraint "`pathway` in (_utf8mb4'station',_utf8mb4'activity',_utf8mb4'publication_list')", name: "match_evidence_pathway"
+  end
+
+  create_table "match_reviews", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "candidate_match_id", null: false
+    t.bigint "api_client_id"
+    t.bigint "original_review_id"
+    t.string "event", null: false
+    t.bigint "rams_user_id", null: false
+    t.string "reviewer_name", null: false
+    t.datetime "created_at", null: false
+    t.bigint "rams_reserve_id"
+    t.bigint "rams_project_id"
+    t.string "dismiss_reason"
+    t.text "note"
+    t.float "score"
+    t.string "scoring_version"
+    t.json "evidence"
+    t.json "suggested_projects"
+    t.json "excluded_kinds"
+    t.integer "queue_position"
+    t.datetime "deferred_at"
+    t.index ["api_client_id"], name: "index_match_reviews_on_api_client_id"
+    t.index ["candidate_match_id"], name: "index_match_reviews_on_candidate_match_id"
+    t.index ["original_review_id"], name: "index_match_reviews_on_original_review_id"
+    t.check_constraint "((`event` in (_utf8mb4'confirmed',_utf8mb4'dismissed')) and (`original_review_id` is null) and (`score` is not null) and (`evidence` is not null) and (json_length(`evidence`) > 0)) or ((`event` in (_utf8mb4'dismissal_updated',_utf8mb4'restored')) and (`original_review_id` is not null) and (`score` is null) and (`evidence` is null) and (`scoring_version` is null) and (`suggested_projects` is null) and (`excluded_kinds` is null) and (`queue_position` is null))", name: "match_reviews_event"
+    t.check_constraint "(`deferred_at` is null) or ((`event` in (_utf8mb4'confirmed',_utf8mb4'dismissed')) and (`queue_position` is null))", name: "match_reviews_deferral"
+    t.check_constraint "(`queue_position` is null) or (`queue_position` > 0)", name: "match_reviews_position"
+    t.check_constraint "(`rams_project_id` is null) or ((`event` = _utf8mb4'confirmed') and (`rams_project_id` > 0))", name: "match_reviews_project"
+    t.check_constraint "(`rams_user_id` > 0) and ((`rams_reserve_id` is null) or (`rams_reserve_id` > 0))", name: "match_reviews_rams_ids"
   end
 
   create_table "outputs", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -208,5 +238,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_184520) do
   add_foreign_key "match_conflicts", "stations"
   add_foreign_key "match_evidence", "candidate_matches", on_delete: :cascade
   add_foreign_key "match_evidence", "research_activities", on_delete: :nullify
+  add_foreign_key "match_reviews", "api_clients"
+  add_foreign_key "match_reviews", "candidate_matches"
+  add_foreign_key "match_reviews", "match_reviews", column: "original_review_id"
   add_foreign_key "source_identifiers", "import_runs"
 end

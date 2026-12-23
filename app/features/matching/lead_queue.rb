@@ -2,11 +2,18 @@ module Matching
   class LeadQueue
     STATUSES = %w[pending confirmed dismissed deferred].freeze
 
-    attr_reader :exclude_kinds
+    attr_reader :station, :exclude_kinds
 
     def initialize(station, exclude_kinds)
       @station = station
       @exclude_kinds = exclude_kinds & Output::KINDS
+    end
+
+    # Rank the filtered queue before selecting this lead, so its position
+    # spans pages and remains nil when the reserve excludes its kind.
+    def position(candidate)
+      ranked = pending.unscope(:order).select(:id, "ROW_NUMBER() OVER (ORDER BY #{ReviewQueue::RANK_ORDER}) AS queue_position")
+      CandidateMatch.from(ranked, :candidate_matches).where(id: candidate.id).pick(:queue_position)
     end
 
     def counts
