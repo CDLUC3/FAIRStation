@@ -45,7 +45,7 @@ class Matching::SearchByStationTest < ActiveSupport::TestCase
   end
 
   test "prefers a full publication date and falls back to a separate year on invalid dates" do
-    stub_page([ work.merge(publication_year: 2020), work.merge(publication_date: "2024-02-31", publication_year: 2021) ])
+    stub_page([ work.merge(publication_year: 2020), work.merge(id: "https://openalex.org/W2", publication_date: "2024-02-31", publication_year: 2021) ])
     first, second = search.value!
     assert_equal [ Date.new(2024, 5, 7), 2024 ], first.work.values_at(:published_on, :published_year)
     assert_equal [ nil, 2021 ], second.work.values_at(:published_on, :published_year)

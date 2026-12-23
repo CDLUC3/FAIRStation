@@ -88,8 +88,12 @@ export DMP_WORKS_ENDPOINT=https://your-domain.us-west-2.es.amazonaws.com
 bin/rails 'matching:discover[STATION_ID]'
 ```
 
-The station name goes to OpenAlex even if activity searches fail. Store
-an optional OpenAlex key in encrypted Rails credentials under `openalex.api_key`.
+Discovery searches OpenAlex for the station name and distinct short name even
+if activity searches fail. Without a key, OpenAlex [limits numbered pages](https://help.openalex.org/api/paging/)
+to 10,000 results per name. For larger searches, configure `openalex.api_key`
+in encrypted Rails credentials to enable cursor pagination.
+If any page fails, retry the station search by rerunning discovery. No partial
+station results are saved, and successful activity saves remain in place.
 
 A nonzero exit can leave successful saves in place. Check `failures` before
 retrying. To inspect unresolved title and identity conflicts for this station, run
