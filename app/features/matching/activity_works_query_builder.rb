@@ -1,6 +1,10 @@
 module Matching
   class ActivityWorksQueryBuilder
+    PAGE_SIZE = 100
+
     class InsufficientEvidence < StandardError; end
+
+    attr_reader :activity
 
     def initialize(station:, activity_id:)
       @station = station
@@ -9,7 +13,7 @@ module Matching
 
     def build
       {
-        size: 100,
+        size: PAGE_SIZE,
         _source: %w[doi title publication_date work_type authors.full authors.orcid institutions.name institutions.ror],
         query: { bool: criteria },
         highlight: { fields: { title: {}, abstract_text: {} } }

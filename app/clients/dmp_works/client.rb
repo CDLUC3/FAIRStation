@@ -5,11 +5,14 @@ module DmpWorks
   class Client
     class Error < StandardError; end
 
+    attr_reader :source_instance
+
     def initialize(endpoint: ENV["DMP_WORKS_ENDPOINT"], region: ENV["AWS_REGION"],
                    index: ENV.fetch("DMP_WORKS_INDEX", "works-index"),
                    credentials: nil, adapter: Faraday.default_adapter)
       raise Error, "Invalid DMP_WORKS_INDEX." unless index.match?(/\A[a-z0-9][a-z0-9._-]*\z/)
-      @url = search_url(endpoint, index)
+      @source_instance = index_url(endpoint, index).to_s
+      @url = URI("#{@source_instance}/_search")
       @connection = Faraday.new(url: @url, request: { open_timeout: 5, read_timeout: 30 }) do |connection|
         connection.adapter(*adapter)
       end
@@ -28,13 +31,13 @@ module DmpWorks
 
     private
 
-    def search_url(endpoint, index)
+    def index_url(endpoint, index)
       origin = URI.parse(endpoint.to_s)
       unless origin.is_a?(URI::HTTPS) && origin.host.present? && (1..65535).cover?(origin.port) &&
              [ "", "/" ].include?(origin.path) && !origin.userinfo && !origin.query && !origin.fragment
         raise Error, "Set DMP_WORKS_ENDPOINT to the HTTPS origin of the OpenSearch domain."
       end
-      origin + "/#{index}/_search"
+      origin + "/#{index}"
     rescue URI::InvalidURIError
       raise Error, "Invalid DMP_WORKS_ENDPOINT."
     end
