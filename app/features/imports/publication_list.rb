@@ -13,7 +13,7 @@ module Imports
 
     def confirm(output)
       match = station.candidate_matches.lock.find_or_initialize_by(output:)
-      match.score = 1.0
+      match.assign_attributes(score: 1.0, scoring_version: nil)
       if match.review_status == "pending" && match.reviewed_at.nil?
         match.clear_deferral
         match.assign_attributes(review_status: "confirmed", reviewed_score: 1.0, reviewed_evidence: signals)

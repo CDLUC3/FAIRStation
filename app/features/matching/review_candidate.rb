@@ -6,10 +6,16 @@ module Matching
 
     STATUSES = { "confirmed" => "confirmed", "dismissed" => "rejected", "pending" => "pending", "deferred" => "deferred" }.freeze
 
-    def call(station:, candidate_id:, attributes:)
+    def initialize(queue:, api_client:, source:)
+      @queue = queue
+      @api_client = api_client
+      @source = source
+    end
+
+    def call(candidate_id:, attributes:)
       read_decision(attributes)
-      transaction do
-        candidate = station.candidate_matches.lock.find(candidate_id)
+      transaction(requires_new: true) do
+        candidate = @queue.station.candidate_matches.lock.find(candidate_id)
         raise ActiveRecord::RecordNotFound if candidate.match_evidence.any?(&:publication_list?)
         transition(candidate)
         candidate
@@ -20,12 +26,18 @@ module Matching
 
     def read_decision(attributes)
       @status = STATUSES[attributes["status"]] || step(Failure("Invalid status"))
+      @reserve_id = attributes["rams_reserve_id"]
       @reviewer = attributes["decided_by"]
       step Failure("Invalid reviewer") unless valid_reviewer?
       @project_id = attributes["rams_project_id"]
       @reason = attributes["dismiss_reason"]
       @note = attributes["note"]
       validate_fields
+    end
+
+    def actor
+      { api_client: @api_client, rams_reserve_id: @reserve_id,
+        rams_user_id: @reviewer["rams_user_id"], reviewer_name: @reviewer["name"] }
     end
 
     def valid_reviewer?
@@ -55,7 +67,14 @@ module Matching
       step Failure("Lead is not eligible") unless eligible?(candidate)
       return defer(candidate) if @status == "deferred"
 
+      decide(candidate)
+    end
+
+    def decide(candidate)
+      deferred_at = candidate.deferred_at
+      position = @queue.position(candidate) unless deferred_at
       review(candidate)
+      candidate.match_reviews.create!(actor.merge(snapshot(candidate, position, deferred_at)))
     end
 
     def eligible?(candidate)
@@ -85,16 +104,24 @@ module Matching
       candidate.record_review!(status: @status, score: candidate.score, evidence:, note: @note)
     end
 
+    def snapshot(candidate, position, deferred_at)
+      projects = LeadProjects.for([ candidate ], station: @queue.station, source: @source)
+      { event: @status == "confirmed" ? "confirmed" : "dismissed", created_at: candidate.reviewed_at,
+        rams_project_id: @project_id, dismiss_reason: @reason, note: @note,
+        score: candidate.reviewed_score, scoring_version: candidate.scoring_version, evidence: candidate.reviewed_evidence,
+        suggested_projects: LeadProjects.suggestions(projects), queue_position: position, deferred_at:, excluded_kinds: @queue.exclude_kinds }
+    end
+
     # RAMS asks for a reason after dismissal. Editing it keeps the original
     # reviewer, decision time and evidence, even if the lead has been rescored.
     def update_dismissal(candidate)
       case @status
       when "rejected" then candidate.update!(dismiss_reason: @reason, review_note: @note)
-      when "pending"
-        candidate.update!(review_status: "pending", review_note: nil, reviewed_at: nil, reviewed_score: nil,
-          reviewed_evidence: nil, decided_by_rams_user_id: nil, decided_by_name: nil, dismiss_reason: nil)
+      when "pending" then candidate.restore_dismissal!
       else step Failure(candidate)
       end
+      candidate.match_reviews.create!(**actor, event: @status == "pending" ? "restored" : "dismissal_updated",
+        dismiss_reason: @reason, note: @note, original_review: candidate.match_reviews.where(event: "dismissed").last!)
     end
   end
 end

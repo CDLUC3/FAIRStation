@@ -77,16 +77,21 @@ module Matching
 
       evidence = candidate.match_evidence.find_or_initialize_by(hit.evidence_key)
       step refresh(evidence, hit)
-      candidate.score = ScoreMatch.calculate(candidate.match_evidence.reload)
-      candidate.will_save_change_to_score? ? persist(candidate) : Success(candidate)
+      assign_score(candidate, candidate.match_evidence.reload)
+      candidate.has_changes_to_save? ? persist(candidate) : Success(candidate)
     end
 
     def create_candidate(candidate, hit)
       evidence = MatchEvidence.new(**hit.evidence_key, signals: hit.signals, retrieved_at: hit.retrieved_at)
-      candidate.score = ScoreMatch.calculate([ evidence ])
+      assign_score(candidate, [ evidence ])
       step persist(candidate)
       evidence.candidate_match = candidate
       persist(evidence)
+    end
+
+    def assign_score(candidate, evidence)
+      candidate.score = ScoreMatch.calculate(evidence)
+      candidate.scoring_version = ScoreMatch::VERSION if evidence.none?(&:publication_list?)
     end
 
     def refresh(evidence, hit)

@@ -1,5 +1,8 @@
 module Matching
   class ScoreMatch
+    # Bump when scoring rules change. Save this alongside the score at discovery.
+    VERSION = "v1".freeze
+
     # Provisional review priorities. Take the strongest match in each group
     # across all activities and providers so repeated hits add no points.
     POINTS = {

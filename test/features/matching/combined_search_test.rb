@@ -29,7 +29,15 @@ class Matching::CombinedSearchTest < ActiveSupport::TestCase
   test "the first insert carries the score and an identical hit writes nothing" do
     candidate = assert_no_queries_match(/UPDATE .*candidate_matches/) { @save.call(@activity_hit).value! }
     assert_in_delta 0.30, candidate.reload.score
+    assert_equal Matching::ScoreMatch::VERSION, candidate.scoring_version
     assert_no_queries_match(/^(INSERT|UPDATE|DELETE)/) { @save.call(@activity_hit).value! }
+  end
+
+  test "a new scoring version is recorded even if the numeric score stays the same" do
+    candidate = @save.call(@activity_hit).value!
+    stub_const(Matching::ScoreMatch, :VERSION, "v2") { @save.call(@activity_hit).value! }
+    assert_in_delta 0.30, candidate.reload.score
+    assert_equal "v2", candidate.scoring_version
   end
 
   test "refreshing one project keeps the other project, station hit and peer reserve independent" do

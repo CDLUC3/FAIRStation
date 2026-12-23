@@ -1,9 +1,6 @@
 class LeadSerializer
   def self.collection(candidates, station:, source:)
-    ids = candidates.flat_map(&:match_evidence).filter_map(&:research_activity_id)
-    projects = station.research_activities.where(id: ids).joins(:source_identifiers)
-      .where(source_identifiers: source).select("research_activities.*, source_identifiers.external_id AS rams_id")
-      .preload(activity_people: :person).index_by(&:id)
+    projects = Matching::LeadProjects.for(candidates, station:, source:, preload_people: true)
     candidates.map { |candidate| new(candidate, station, projects).as_json }
   end
 
@@ -17,7 +14,7 @@ class LeadSerializer
   def as_json
     { match_id: @candidate.id, status:, score: @candidate.score, confidence: Matching::ReviewQueue.confidence(@candidate),
       first_found_at: @candidate.created_at, last_seen_at: @rows.first&.retrieved_at,
-      output: citation, projects: @projects.values.map { |project| { rams_project_id: project.rams_id.to_i, title: project.title } },
+      output: citation, projects: Matching::LeadProjects.suggestions(@projects),
       evidence:, deferral:, decision: }
   end
 

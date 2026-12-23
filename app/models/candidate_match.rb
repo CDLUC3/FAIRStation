@@ -1,6 +1,7 @@
 class CandidateMatch < ApplicationRecord
   belongs_to :station
   belongs_to :output
+  has_many :match_reviews, dependent: :restrict_with_error
   has_many :match_evidence, dependent: :delete_all
   has_many :research_activities, -> { distinct }, through: :match_evidence
 
@@ -34,6 +35,11 @@ class CandidateMatch < ApplicationRecord
   validates :reviewed_score, numericality: true, unless: -> { review_status == "pending" }
   validates_associated :match_evidence, on: :update, if: :will_save_change_to_station_id?
   validate :validate_review_snapshot
+
+  def restore_dismissal!
+    update!(review_status: "pending", review_note: nil, reviewed_at: nil, reviewed_score: nil,
+      reviewed_evidence: nil, decided_by_rams_user_id: nil, decided_by_name: nil, dismiss_reason: nil)
+  end
 
   def clear_deferral
     assign_attributes(deferred_at: nil, deferred_by_rams_user_id: nil, deferred_by_name: nil, deferral_note: nil)

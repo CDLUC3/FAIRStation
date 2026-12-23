@@ -58,7 +58,7 @@ class ZoteroLibraryTest < ActiveSupport::TestCase
   end
 
   test "records the confirmed station evidence for every output" do
-    seed
+    assert_no_difference("MatchReview.count") { seed }
     evidence = [ { "signal" => "publication_list", "label" => "In the first library", "strength" => 1.0 } ]
     outputs.each do |key, output|
       match = output.candidate_matches.sole

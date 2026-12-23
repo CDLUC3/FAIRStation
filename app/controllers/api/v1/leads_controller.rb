@@ -21,7 +21,7 @@ class Api::V1::LeadsController < Api::V1::BaseController
   def decision
     return head :unsupported_media_type unless request.media_type == "application/json"
 
-    result = Matching::ReviewCandidate.new.call(station: @station, candidate_id: params[:match_id],
+    result = Matching::ReviewCandidate.new(queue: @queue, api_client: @api_client, source:).call(candidate_id: params[:match_id],
       attributes: request.request_parameters)
     return render_failure(result.failure) if result.failure?
 

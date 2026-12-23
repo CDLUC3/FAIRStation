@@ -37,6 +37,19 @@ class RamsPaginationTest < ActionDispatch::IntegrationTest
     assert_equal show_lead(last), second["data"].sole
   end
 
+  test "a review on page two records the position across all filtered pages" do
+    candidate(score: 1, kind: "software")
+    29.times { candidate(score: 0.7) }
+    match = candidate(score: 0.7)
+    candidate(score: 0.9)
+    candidate(score: 0.7)
+    page = list(page: 2, exclude_kinds: %w[software])
+    assert_equal match.id, page["data"].first["match_id"]
+    review(match, "confirmed", exclude_kinds: %w[software])
+    assert_response :success
+    assert_equal 31, match.match_reviews.sole.queue_position
+  end
+
   test "rejects invalid tab or paging input" do
     [ { page: 0 }, { per_page: 31 }, { status: "rejected" } ].each do |params|
       list(**params)

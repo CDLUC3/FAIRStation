@@ -2,6 +2,8 @@ require "digest"
 require "securerandom"
 
 class ApiClient < ApplicationRecord
+  has_many :match_reviews, dependent: :restrict_with_error
+
   attr_readonly :source_instance
 
   validates :name, presence: true, length: { maximum: 255 }
