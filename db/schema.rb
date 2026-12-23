@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_230201) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -35,6 +35,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.index ["research_activity_id", "station_id"], name: "index_activity_stations_on_research_activity_id_and_station_id", unique: true
     t.index ["research_activity_id"], name: "index_activity_stations_on_research_activity_id"
     t.index ["station_id"], name: "index_activity_stations_on_station_id"
+  end
+
+  create_table "api_clients", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "source_instance", limit: 128, null: false
+    t.string "token_digest", limit: 64, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_api_clients_on_token_digest", unique: true
   end
 
   create_table "candidate_matches", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

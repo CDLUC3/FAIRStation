@@ -23,5 +23,6 @@ Local development and tests work without integration credentials. Run `bin/rails
 ## Developer documentation
 
 - [Source imports and matching](docs/source_imports.md)
+- [Connect RAMS to the publication leads API](docs/rams_api.md)
 - [Rails guidelines](docs/rails_guidelines.md)
 - [Git conventions and releases](docs/git_conventions.md)
