@@ -12,6 +12,7 @@ class Matching::SearchByStationTest < ActiveSupport::TestCase
     @station.name = '  Glass   "Fen" '
     @stubs.get("/works") do |env|
       assert_equal "Bearer secret", env.request_headers["Authorization"]
+      assert_equal({ "cursor" => "*", "sort" => "publication_date:desc" }, env.params.extract!("cursor", "sort"))
       assert_equal({ "search" => '"Glass Fen"', "per_page" => "100",
         "select" => "id,doi,display_name,publication_year,publication_date,type" }, env.params)
       [ 200, {}, { meta: { count: 0 }, results: [] }.to_json ]
