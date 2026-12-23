@@ -3,65 +3,37 @@ require "rake"
 
 class ApiTasksTest < ActiveSupport::TestCase
   setup do
-    @original = ENV.to_h.slice("NAME", "RESERVE_IDS", "CLIENT_ID")
+    @original = ENV.to_h.slice("NAME", "CONNECTION", "CLIENT_ID")
     ENV["NAME"] = "UC Nature RAMS"
-    @first = station(27)
-    @second = station(40)
+    ENV["CONNECTION"] = "ucnature"
   end
 
   teardown do
-    %w[NAME RESERVE_IDS CLIENT_ID].each { |key| ENV[key] = @original[key] }
+    %w[NAME CONNECTION CLIENT_ID].each { |key| ENV[key] = @original[key] }
   end
 
-  test "issue once, change grants, rotate and deactivate" do
-    token = issue("27, 40")
+  test "issue once for a configured installation, rotate and deactivate" do
+    token = run_task("create").scan(/fs_[A-Za-z0-9_-]{43}/).sole
     client = ApiClient.authenticate(token)
-    assert_equal [ @first, @second ], client.stations.order(:id).to_a
+    assert_equal Imports::SourceConnection.load(:ucnature).source, client.source
     ENV["CLIENT_ID"] = client.id.to_s
-    ENV["RESERVE_IDS"] = "40"
-    run_task("assign")
-    assert_equal [ @second ], ApiClient.authenticate(token).stations.to_a
-    verify_rotation_and_revocation(token)
+    replacement = run_task("rotate").split.last
+    assert_nil ApiClient.authenticate(token)
+    assert_equal client.source, ApiClient.authenticate(replacement).source
+    run_task("deactivate")
+    assert_nil ApiClient.authenticate(replacement)
   end
 
-  test "empty, malformed and unmapped grants cannot create a client" do
-    station(75, instance: "other")
+  test "missing and unknown connections cannot create a client" do
     assert_no_difference("ApiClient.count") do
-      [ nil, "", "27,", "27x", "27,75" ].each do |ids|
-        assert_raises(SystemExit) { issue(ids) }
+      [ nil, "", "unknown" ].each do |connection|
+        ENV["CONNECTION"] = connection
+        assert_raises(SystemExit) { run_task("create") }
       end
     end
   end
 
-  test "an invalid replacement leaves every previous grant intact" do
-    client = ApiClient.authenticate(issue("27"))
-    ENV["CLIENT_ID"] = client.id.to_s
-    ENV["RESERVE_IDS"] = "40,999"
-    assert_raises(SystemExit) { run_task("assign") }
-    assert_equal [ @first ], client.reload.stations.to_a
-  end
-
   private
-
-  def station(id, instance: "ucnature")
-    station = Station.create!(name: "Station #{id}")
-    station.source_identifiers.create!(source_system: "rams", source_instance: instance, external_id: id.to_s)
-    station
-  end
-
-  def verify_rotation_and_revocation(old_token)
-    new_token = run_task("rotate").split.last
-    assert_nil ApiClient.authenticate(old_token)
-    assert_equal [ @second ], ApiClient.authenticate(new_token).stations.to_a
-    run_task("deactivate")
-    assert_nil ApiClient.authenticate(new_token)
-  end
-
-  def issue(ids)
-    ENV["RESERVE_IDS"] = ids
-    output = run_task("create")
-    output.scan(/fs_[A-Za-z0-9_-]{43}/).sole
-  end
 
   def run_task(name)
     capture_io do

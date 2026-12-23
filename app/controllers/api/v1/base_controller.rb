@@ -33,7 +33,7 @@ class Api::V1::BaseController < ActionController::API
     @reserve_id = (request.post? ? request.request_parameters["rams_reserve_id"] : params[:rams_reserve_id]).to_s
     return render json: { error: "Invalid reserve" }, status: :unprocessable_content unless /\A[1-9]\d{0,18}\z/.match?(@reserve_id)
 
-    @station = @api_client.station_for!(source, @reserve_id)
+    @station = @api_client.station_for!(@reserve_id)
   end
 
   def unauthorized
@@ -42,7 +42,7 @@ class Api::V1::BaseController < ActionController::API
   end
 
   def source
-    Imports::SourceConnection.load(:ucnature).source
+    @api_client.source
   end
 
   def log_access

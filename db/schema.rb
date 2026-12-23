@@ -37,17 +37,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_230201) do
     t.index ["station_id"], name: "index_activity_stations_on_station_id"
   end
 
-  create_table "api_client_stations", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
-    t.bigint "api_client_id", null: false
-    t.bigint "station_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["api_client_id", "station_id"], name: "index_api_client_stations_on_api_client_id_and_station_id", unique: true
-    t.index ["station_id"], name: "index_api_client_stations_on_station_id"
-  end
-
   create_table "api_clients", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
+    t.string "source_instance", limit: 128, null: false
     t.string "token_digest", limit: 64, null: false
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -198,8 +190,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_230201) do
   add_foreign_key "activity_people", "research_activities"
   add_foreign_key "activity_stations", "research_activities"
   add_foreign_key "activity_stations", "stations"
-  add_foreign_key "api_client_stations", "api_clients"
-  add_foreign_key "api_client_stations", "stations"
   add_foreign_key "candidate_matches", "outputs"
   add_foreign_key "candidate_matches", "stations"
   add_foreign_key "match_conflicts", "research_activities", on_delete: :nullify

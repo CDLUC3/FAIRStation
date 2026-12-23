@@ -5,20 +5,22 @@ The [RAMS import token](source_imports.md#sync-a-reserve-from-rams) is separate.
 
 ## Manage a RAMS client
 
-After migrating, create a client for each RAMS environment. Use UC Nature
-**reserve IDs** mapped to local stations. Transfer the token printed once
-to the RAMS backend’s secret store.
+Create a client for a [configured RAMS connection](../config/sources.yml).
+The token covers every reserve mapped to that installation, including reserves
+imported later. RAMS must check the signed-in user's access to the requested
+reserve and action before each API call. FAIR Station resolves one reserve per
+request using the token's installation and the RAMS reserve ID.
 
 ```sh
-env NAME="UC Nature RAMS" RESERVE_IDS=27 bin/rails api:clients:create
+env NAME="UC Nature RAMS" CONNECTION=ucnature bin/rails api:clients:create
 ```
 
-Use the returned client ID in place of `1`. Choose the command for the
-change you need. Assignment replaces **all** grants. Coordinate rotation
-with RAMS because it invalidates the old token immediately.
+Transfer the token printed once to the RAMS backend's secret store. Use the
+returned client ID in place of `1`. Coordinate rotation with RAMS because it
+invalidates the old token immediately. To change installations, create a new
+client and deactivate the old one.
 
 ```sh
-env CLIENT_ID=1 RESERVE_IDS=27,40 bin/rails api:clients:assign
 env CLIENT_ID=1 bin/rails api:clients:rotate
 env CLIENT_ID=1 bin/rails api:clients:deactivate
 ```
