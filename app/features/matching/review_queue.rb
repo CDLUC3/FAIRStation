@@ -9,9 +9,7 @@ module Matching
     HIGH_CONFIDENCE = 0.70
 
     def self.for(station)
-      listed = MatchEvidence.where(pathway: "publication_list").select(:candidate_match_id)
-      station.candidate_matches.where(review_status: "pending", score: MINIMUM_SCORE..)
-        .where.not(id: listed)
+      station.candidate_matches.outside_publication_list.where(review_status: "pending", deferred_at: nil, score: MINIMUM_SCORE..)
         .order(score: :desc, id: :asc).preload(:output)
     end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_230201) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_184520) do
   create_table "activity_people", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "research_activity_id", null: false
     t.bigint "person_id", null: false
@@ -58,8 +58,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_230201) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "reviewed_at"
+    t.bigint "decided_by_rams_user_id"
+    t.string "decided_by_name"
+    t.bigint "rams_project_id"
+    t.string "dismiss_reason"
+    t.datetime "deferred_at"
+    t.bigint "deferred_by_rams_user_id"
+    t.string "deferred_by_name"
+    t.text "deferral_note"
     t.index ["output_id"], name: "index_candidate_matches_on_output_id"
+    t.index ["station_id", "deferred_at"], name: "index_candidate_matches_on_station_deferral"
     t.index ["station_id", "output_id"], name: "index_candidate_matches_on_station_id_and_output_id", unique: true
+    t.index ["station_id", "review_status", "reviewed_at"], name: "index_candidate_matches_on_station_review"
+    t.check_constraint "((`decided_by_rams_user_id` is null) and (`decided_by_name` is null) and (`rams_project_id` is null) and (`dismiss_reason` is null)) or ((`decided_by_rams_user_id` is not null) and (`decided_by_rams_user_id` > 0) and (`decided_by_name` is not null) and (char_length(trim(`decided_by_name`)) > 0) and (`reviewed_at` is not null) and (((`review_status` = _utf8mb4'confirmed') and (`dismiss_reason` is null) and (`review_note` is null) and ((`rams_project_id` is null) or (`rams_project_id` > 0))) or ((`review_status` = _utf8mb4'rejected') and (`rams_project_id` is null) and ((`dismiss_reason` is null) or (`dismiss_reason` in (_utf8mb4'not_this_reserve',_utf8mb4'duplicate',_utf8mb4'not_research_output',_utf8mb4'other'))))))", name: "candidate_matches_rams_decision"
+    t.check_constraint "((`deferred_at` is null) and (`deferred_by_rams_user_id` is null) and (`deferred_by_name` is null) and (`deferral_note` is null)) or ((`deferred_at` is not null) and (`review_status` = _utf8mb4'pending') and (`deferred_by_rams_user_id` is not null) and (`deferred_by_rams_user_id` > 0) and (`deferred_by_name` is not null) and (char_length(trim(`deferred_by_name`)) > 0))", name: "candidate_matches_deferral"
     t.check_constraint "((`review_status` = _utf8mb4'pending') and (`reviewed_score` is null) and (`reviewed_evidence` is null)) or ((`review_status` in (_utf8mb4'confirmed',_utf8mb4'rejected')) and (`reviewed_score` is not null) and (`reviewed_evidence` is not null) and (json_type(`reviewed_evidence`) in (_utf8mb4'OBJECT',_utf8mb4'ARRAY')) and (json_length(`reviewed_evidence`) > 0))", name: "candidate_matches_review_snapshot"
     t.check_constraint "`review_status` in (_utf8mb4'pending',_utf8mb4'confirmed',_utf8mb4'rejected')", name: "candidate_matches_review_status"
   end

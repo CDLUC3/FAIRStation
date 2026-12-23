@@ -1,0 +1,13 @@
+{
+  "data": [],
+  "meta": {
+    "reserve": { "rams_reserve_id": 27, "name": "Quail Ridge Reserve" },
+    "status": "pending",
+    "counts": { "pending": 0, "deferred": 0, "confirmed": 0, "dismissed": 0 },
+    "exclude_kinds": [],
+    "page": 1,
+    "per_page": 30,
+    "total_pages": 1,
+    "generated_at": "2026-12-21T15:00:00.000Z"
+  }
+}

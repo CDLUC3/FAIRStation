@@ -1,0 +1,37 @@
+{
+  "data": {
+    "match_id": 101,
+    "status": "deferred",
+    "score": 0.4,
+    "confidence": "review",
+    "first_found_at": "2026-12-21T15:00:00.000Z",
+    "last_seen_at": "2026-12-21T15:00:00.000Z",
+    "output": {
+      "kind": "article",
+      "title": "Oaks",
+      "venue": null,
+      "published_year": 2026,
+      "published_on": null,
+      "authors": [],
+      "doi": null,
+      "url": null
+    },
+    "projects": [],
+    "evidence": [
+      {
+        "signal": "station_name",
+        "points": 40,
+        "rams_project_id": null,
+        "source": "openalex",
+        "details": { "station_name": "Quail Ridge Reserve" }
+      }
+    ],
+    "deferral": {
+      "note": "Check the field site",
+      "deferred_by": { "rams_user_id": 12, "name": "Pat Manager" },
+      "deferred_at": "2026-12-21T15:00:00.000Z"
+    },
+    "decision": null
+  },
+  "meta": { "counts": { "pending": 0, "deferred": 1, "confirmed": 0, "dismissed": 0 } }
+}
