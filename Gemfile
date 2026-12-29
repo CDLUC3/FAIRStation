@@ -7,7 +7,7 @@ gem "rails", "~> 8.1.4"
 gem "honeybadger"
 gem "dry-operation", "~> 1.2", require: "dry/operation"
 # HTTP transport for external source integrations.
-gem "faraday", "~> 2.16"
+gem "faraday", "~> 2.17"
 # Sign DMP works searches with the SDK credential chain, including SSO profiles.
 gem "aws-sdk-core", "~> 3", require: false
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
